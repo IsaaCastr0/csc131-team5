@@ -1,13 +1,16 @@
 {
   "expo": {
-    "name": "tempo",
-    "slug": "tempo",
+    "name": "HealthTrack",
+    "slug": "healthtrack",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "HealthTrack uses your location only while you record a run, to measure distance and pace."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +22,17 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sharing"
+    ],
+    "scheme": "healthtrack",
+    "experiments": {
+      "typedRoutes": false
     }
   }
 }

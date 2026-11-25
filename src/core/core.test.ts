@@ -1,0 +1,65 @@
+import { expect, test } from 'bun:test';
+import { reduce, today, dashboard, live, fiveKEstimate } from './coach';
+import { demoState, demoRunner, demoPath } from './demo';
+import { emptyState } from './types';
+import { isHard } from './planner';
+import { MON_FIRST } from './dates';
+
+const NOW = new Date(2026, 9, 8, 9, 0).getTime();
+
+test('onboarding builds a 6-week plan with no back-to-back hard days and a benchmark last', () => {
+  const s = reduce(emptyState, { type: 'onboarded', now: NOW, answers: { name: 'Sam', goal: 'faster', runDays: [1, 2, 3], nonstopMin: 30, easyMile: '8to10', units: 'mi' } });
+  const ss = s.plan!.sessions;
+  expect(ss.at(-1)!.type).toBe('benchmark');
+  for (let i = 1; i < ss.length; i++) {
+    const gap = (new Date(ss[i].date).getTime() - new Date(ss[i - 1].date).getTime()) / 864e5;
+    if (gap === 1) expect(isHard(ss[i].type) && isHard(ss[i - 1].type)).toBe(false);
+  }
+});
+
+test('demo state has a session today and a lively dashboard', () => {
+  const s = demoState(NOW);
+  const t = today(s, NOW);
+  expect(t.kind).toBe('session');
+  const d = dashboard(s, NOW);
+  expect(d.tiles.runs.value).toBeGreaterThan(8);
+  expect(d.grid.some((c) => c.state === 'missed')).toBe(true);
+  expect(fiveKEstimate(s, NOW)).toBeLessThan(s.profile!.base5kSec);
+});
+
+test('a replayed run records distance, auto-pauses at the stop, races the ghost and links to today', () => {
+  let s = demoState(NOW);
+  const t = today(s, NOW);
+  if (t.kind !== 'session') throw new Error('no session');
+  s = reduce(s, { type: 'runStarted', now: NOW, id: 'r1', sessionId: t.session.id });
+  const runner = demoRunner(demoPath('park'));
+  let sawAuto = false;
+  let sawGhost = false;
+  for (let i = 1; i <= 1800; i++) {
+    s = reduce(s, { type: 'sampled', fix: runner.step(NOW + i * 1000, 340) });
+    const l = live(s)!;
+    if (l.phase === 'autopaused') sawAuto = true;
+    if (l.ghost?.delta !== undefined) sawGhost = true;
+  }
+  const l = live(s)!;
+  expect(Math.abs(l.distanceM - runner.distance)).toBeLessThan(runner.distance * 0.05);
+  expect(sawAuto).toBe(true);
+  expect(sawGhost).toBe(true);
+  expect(l.movingS).toBeLessThan(1800 - 8);
+  s = reduce(s, { type: 'runFinished', now: NOW + 1801 * 1000 });
+  expect(s.runs[0].id).toBe('r1');
+  expect(today(s, NOW).kind === 'session' && (today(s, NOW) as any).done).toBe(true);
+});
+
+test('rating an easy run as too much eases the next hard session', () => {
+  let s = reduce(emptyState, { type: 'onboarded', now: NOW, answers: { name: 'Sam', goal: 'faster', runDays: MON_FIRST.slice(0, 5), nonstopMin: 30, easyMile: '8to10', units: 'mi' } });
+  s = reduce(s, { type: 'runStarted', now: NOW, id: 'r1' });
+  const runner = demoRunner(demoPath('park'));
+  for (let i = 1; i <= 600; i++) s = reduce(s, { type: 'sampled', fix: runner.step(NOW + i * 1000, 360) });
+  s = reduce(s, { type: 'runFinished', now: NOW + 601000 });
+  const before = s.plan!.sessions.filter((x) => x.date > '2026-10-08' && isHard(x.type))[0];
+  s = reduce(s, { type: 'effortRated', now: NOW + 700000, runId: 'r1', feel: 5 });
+  const after = s.plan!.sessions.find((x) => x.date === before.date)!;
+  expect(after.type).toBe('easy');
+  expect(s.notes[0].text).toContain('easy run');
+});
