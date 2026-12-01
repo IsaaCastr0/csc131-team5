@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -151,7 +151,17 @@ export default function Onboarding() {
               placeholder="First name"
               placeholderTextColor={C.grey2}
               returnKeyType="next"
-              onSubmitEditing={() => go(2)}
+              onSubmitEditing={() => {
+                if (!name.trim()) {
+                  Alert.alert(
+                    'Missing answer',
+                    'Please answer this question before continuing.'
+                  );
+                  return;
+                }
+
+                go(2);
+              }}
               style={{
                 fontSize: 34,
                 fontWeight: '700',
@@ -697,6 +707,7 @@ function Preview({
 }) {
   const frame = useFrame();
   const now = Date.now();
+
   const base = fiveKFromAnswers(
     answers.easyMile,
     answers.nonstopMin
@@ -817,4 +828,4 @@ function Preview({
       </View>
     </View>
   );
-}
+} 
