@@ -205,6 +205,12 @@ export default function You() {
           <T style={{ fontWeight: '600', flex: 1 }}>HealthTrack Pro</T>
           <T style={{ color: p.pro ? C.green : C.grey, fontWeight: '600' }}>{p.pro ? 'Active' : 'Upgrade'}</T>
         </Press>
+        <Dashed />
+        <Press onPress={() => router.push('/lab')} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }} haptic>
+          <T style={{ fontWeight: '600', flex: 1 }}>Test lab</T>
+          <T style={{ color: C.grey, fontWeight: '600', marginRight: 4 }}>Onboarding and track tests</T>
+          <Ionicons name="chevron-forward" size={17} color={C.grey2} />
+        </Press>
       </View>
       {erase ? (
         <Row style={{ gap: 10, marginTop: 10 }}>

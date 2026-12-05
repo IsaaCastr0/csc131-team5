@@ -9,8 +9,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { OnboardingAnswers } from '@/core/coach';
-import { WEEKDAY_SHORT, weekday, dayKey } from '@/core/dates';
+import { OnboardingAnswers, reduce } from '@/core/coach';
+import { WEEKDAY_SHORT, WEEKDAY_LONG, weekday, dayKey } from '@/core/dates';
 import { demoState } from '@/core/demo';
 import { buildPlan, GOAL_INFO } from '@/core/planner';
 import { defaultGoal5k, fiveKFromAnswers } from '@/core/paces';
@@ -21,6 +21,8 @@ import type {
   Profile,
   Units,
 } from '@/core/types';
+import { emptyState } from '@/core/types';
+import { lab } from '@/state/lab';
 import { useStore } from '@/state/store';
 import { useFrame } from '@/ui/frame';
 import {
@@ -59,7 +61,14 @@ const EASY: [EasyMile, string][] = [
   ['unsure', 'Not sure'],
 ];
 
+/** Version A is the full setup. Version B (onboarding test) is the quick start. */
 export default function Onboarding() {
+  const [variant] = useState(() => lab.current?.variant ?? 'A');
+  useEffect(() => lab.started(), []);
+  return variant === 'B' ? <QuickStart /> : <FullSetup />;
+}
+
+function FullSetup() {
   const { dispatch } = useStore();
   const frame = useFrame();
 
@@ -74,6 +83,8 @@ export default function Onboarding() {
   const fade = useRef(new Animated.Value(1)).current;
 
   const go = (n: number) => {
+    if (n < step) lab.back();
+    lab.screen(`A${n}`);
     Animated.timing(fade, {
       toValue: 0,
       duration: 120,
@@ -110,6 +121,7 @@ export default function Onboarding() {
   };
 
   const explore = () => {
+    lab.explored();
     dispatch({
       type: 'demoSeeded',
       state: demoState(Date.now()),
@@ -828,4 +840,118 @@ function Preview({
       </View>
     </View>
   );
-} 
+}
+
+/** Units the phone's region uses. */
+function localUnits(): Units {
+  try {
+    const loc = Intl.DateTimeFormat().resolvedOptions().locale;
+    return /-(US|LR|MM)\b/.test(loc) ? 'mi' : 'km';
+  } catch {
+    return 'mi';
+  }
+}
+
+/** Three run days starting today, two days apart, so the first run is today. */
+function daysFromToday(now: number): number[] {
+  const d = weekday(dayKey(now));
+  return [d, (d + 2) % 7, (d + 4) % 7].sort((a, b) => a - b);
+}
+
+/**
+ * Version B: pick a goal, answer one question, and land on today's run.
+ * Name, days and units get sensible defaults and can be changed later.
+ */
+function QuickStart() {
+  const { dispatch } = useStore();
+  const frame = useFrame();
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const top = frame.insets.top + (frame.mode === 'web' ? 30 : 10);
+  const days = daysFromToday(Date.now());
+
+  const pickGoal = (g: Goal) => {
+    tap();
+    setGoal(g);
+    lab.screen('B2');
+  };
+
+  const start = (nonstop: NonstopMinutes) => {
+    const now = Date.now();
+    const answers: OnboardingAnswers = {
+      name: 'Runner',
+      goal: goal ?? 'consistent',
+      runDays: days,
+      nonstopMin: nonstop,
+      // Beginners get run/walk; everyone else starts with a gentle benchmark that sets their paces.
+      easyMile: nonstop <= 5 ? 'over12' : 'unsure',
+      units: localUnits(),
+    };
+    const next = reduce(emptyState, { type: 'onboarded', now, answers });
+    dispatch({ type: 'demoSeeded', state: next });
+    const todays = next.plan?.sessions.find((s) => s.date === dayKey(now));
+    tap('success');
+    // Today sits underneath, so closing the run screen lands somewhere useful.
+    router.replace('/');
+    router.push(todays ? { pathname: '/run/live', params: { sessionId: todays.id } } : '/run/live');
+  };
+
+  const explore = () => {
+    lab.explored();
+    dispatch({ type: 'demoSeeded', state: demoState(Date.now()) });
+    tap('success');
+    router.replace('/');
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={{ flex: 1, paddingTop: top, paddingHorizontal: 24, paddingBottom: frame.insets.bottom + 16, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+        {goal === null ? (
+          <>
+            <Row style={{ gap: 10, marginTop: 14 }}>
+              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="pulse" size={19} color="#fff" />
+              </View>
+              <T style={{ fontSize: 19, fontWeight: '800', letterSpacing: -0.5 }}>HealthTrack</T>
+            </Row>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 28 }} showsVerticalScrollIndicator={false}>
+              <T style={{ fontSize: 40, fontWeight: '800', letterSpacing: -1.6, lineHeight: 43 }}>Know what to run today.</T>
+              <T style={{ color: C.ink2, fontSize: 17, lineHeight: 24, marginTop: 10, marginBottom: 22 }}>Pick a goal. Your first run is ready in two taps. No account.</T>
+              <View style={{ gap: 10 }}>
+                {(Object.keys(GOAL_INFO) as Goal[]).map((g) => (
+                  <Option key={g} on={false} onPress={() => pickGoal(g)} icon={GOAL_ICONS[g]} title={GOAL_INFO[g].title} sub={GOAL_INFO[g].blurb} />
+                ))}
+              </View>
+            </ScrollView>
+            <Button kind="ghost" label="Explore with sample data" onPress={explore} />
+          </>
+        ) : (
+          <>
+            <Press
+              onPress={() => {
+                lab.back();
+                setGoal(null);
+              }}
+              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}
+              accessibilityLabel="Back"
+            >
+              <Ionicons name="chevron-back" size={20} color={C.ink} />
+            </Press>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 24 }} showsVerticalScrollIndicator={false}>
+              <T style={{ fontSize: 34, fontWeight: '800', letterSpacing: -1.3, lineHeight: 38 }}>How long can you run without stopping?</T>
+              <T style={{ color: C.grey, fontSize: 16, lineHeight: 22, marginTop: 8, marginBottom: 22 }}>Rough is fine. Tap one and today's run opens.</T>
+              <View style={{ gap: 10 }}>
+                {NONSTOP.map(([v, l]) => (
+                  <Press key={v} onPress={() => start(v)} style={{ height: 56, borderRadius: 18, backgroundColor: '#fff', paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} accessibilityLabel={l}>
+                    <T style={{ fontSize: 17, fontWeight: '700' }}>{l}</T>
+                    <Ionicons name="chevron-forward" size={18} color={C.grey2} />
+                  </Press>
+                ))}
+              </View>
+              <T style={{ color: C.grey, marginTop: 18, lineHeight: 20 }}>{`3 runs a week: ${days.map((d) => WEEKDAY_LONG[d]).join(', ')}. Change days, units or your name any time.`}</T>
+            </ScrollView>
+          </>
+        )}
+      </View>
+    </View>
+  );
+}

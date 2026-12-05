@@ -5,6 +5,19 @@ import type { ActiveRun, Fix, Step, Units } from './types';
 export const MAX_ACC_M = 30;
 export const MAX_SPEED_MS = 9;
 export const MIN_MOVE_M = 3;
+
+/** How GPS fixes are cleaned before they count as distance. */
+export type FilterCfg = {
+  /** Drop fixes with an accuracy radius above this, in meters */
+  maxAcc: number;
+  /** Treat faster movement than this (m/s) as a GPS jump */
+  maxSpeed: number;
+  /** Only add distance once you've moved this far from the last counted fix */
+  minMove: number;
+  /** Kalman smoothing, runner speed in m/s. Off when unset. Used by the track test replay. */
+  smooth?: number;
+};
+export const DEFAULT_FILTER: FilterCfg = { maxAcc: MAX_ACC_M, maxSpeed: MAX_SPEED_MS, minMove: MIN_MOVE_M };
 export const AUTOPAUSE_AFTER_S = 8;
 export const AUTOPAUSE_BELOW_MS = 0.6;
 export const RESUME_ABOVE_MS = 1.0;
@@ -130,9 +143,10 @@ function advanceSteps(a: ActiveRun, units: Units) {
 }
 
 /** Feed one GPS fix through the filters. */
-export function sample(a: ActiveRun, f: Fix, opts: { autoPause: boolean; units: Units }): ActiveRun {
+export function sample(a: ActiveRun, f: Fix, opts: { autoPause: boolean; units: Units; filter?: FilterCfg }): ActiveRun {
+  const F = opts.filter ?? DEFAULT_FILTER;
   let next: ActiveRun = { ...a, gpsAcc: f.acc };
-  if (f.acc > MAX_ACC_M) return tick(next, f.t, opts);
+  if (f.acc > F.maxAcc) return tick(next, f.t, opts);
   if (next.phase === 'paused') {
     next.anchor = undefined;
     next.last = f;
@@ -142,11 +156,11 @@ export function sample(a: ActiveRun, f: Fix, opts: { autoPause: boolean; units: 
     const dt = (f.t - next.last.t) / 1000;
     const jump = haversine([next.last.lat, next.last.lng], [f.lat, f.lng]);
     if (dt <= 0) return next;
-    if (jump / dt > MAX_SPEED_MS && next.rejectStreak < 5) {
+    if (jump / dt > F.maxSpeed && next.rejectStreak < 5) {
       next.rejectStreak += 1;
       return tick(next, f.t, opts);
     }
-    if (jump / dt > MAX_SPEED_MS) next.anchor = undefined; // a real relocation: re-anchor without adding distance
+    if (jump / dt > F.maxSpeed) next.anchor = undefined; // a real relocation: re-anchor without adding distance
   }
   next.rejectStreak = 0;
   next.last = f;
@@ -154,7 +168,7 @@ export function sample(a: ActiveRun, f: Fix, opts: { autoPause: boolean; units: 
   if (!next.anchor) next.anchor = f;
   else {
     const moved = haversine([next.anchor.lat, next.anchor.lng], [f.lat, f.lng]);
-    if (moved >= MIN_MOVE_M) {
+    if (moved >= F.minMove) {
       next.rawM += moved;
       if (next.phase === 'running') next.distanceM += moved;
       next.anchor = f;

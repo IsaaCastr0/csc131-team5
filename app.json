@@ -7,10 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
-      "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "HealthTrack uses your location only while you record a run, to measure distance and pace."
-      }
+      "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
@@ -28,7 +25,22 @@
     },
     "plugins": [
       "expo-router",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "HealthTrack uses your location only while you record a run, to measure distance and pace.",
+          "locationAlwaysAndWhenInUsePermission": "HealthTrack uses your location only while you record a run, so distance keeps counting with the screen locked.",
+          "isIosBackgroundLocationEnabled": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "enableBackgroundPlayback": true
+        }
+      ]
     ],
     "scheme": "healthtrack",
     "experiments": {

@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { live, paceFor } from '@/core/coach';
@@ -10,7 +9,10 @@ import { demoPath, demoRunner, loopPath } from '@/core/demo';
 import { fmtDelta, fmtDist, fmtDuration, fmtPace, fmtPaceRange, fmtStepAmount } from '@/core/format';
 import { WORKOUTS } from '@/core/library';
 import type { Fix, LatLng, Step } from '@/core/types';
+import { startRunGps, stopRunGps } from '@/state/gps';
+import { lab } from '@/state/lab';
 import { uid, useStore } from '@/state/store';
+import { hush, say } from '@/state/voice';
 import { isWarmed, markWarmed } from '@/state/warmed';
 import { LiveMap } from '@/ui/livemap';
 import { useFrame } from '@/ui/frame';
@@ -20,7 +22,7 @@ import { useSheet } from '@/ui/sheet';
 import { C } from '@/ui/theme';
 
 const native = Platform.OS !== 'web';
-type Source = { now: () => number; stop: () => void; setPaused: (p: boolean) => void };
+type Source = { now: () => number; stop: (how?: 'finished' | 'discarded') => void; setPaused: (p: boolean) => void };
 
 export default function LiveRun() {
   const { state, dispatch } = useStore();
@@ -39,6 +41,8 @@ export default function LiveRun() {
   const [confirmShort, setConfirmShort] = useState(false);
   const [gpsFix, setGpsFix] = useState<Fix | null>(null);
   const [gpsDenied, setGpsDenied] = useState(false);
+  /** 'foreground' means GPS stops when the phone locks. */
+  const [gpsHow, setGpsHow] = useState<'background' | 'foreground' | 'failed' | null>(null);
   const [speed, setSpeed] = useState(5);
   const [warmed, setWarmed] = useState(false);
   const [planned, setPlanned] = useState<LatLng[] | undefined>();
@@ -55,15 +59,14 @@ export default function LiveRun() {
   useEffect(() => {
     activateKeepAwakeAsync('run').catch(() => {});
     return () => {
-      try {
-        deactivateKeepAwake('run');
-      } catch {}
+      deactivateKeepAwake('run').catch(() => {});
     };
   }, []);
 
-  // Warm GPS up on the ready screen so the first fix is good.
+  // Warm GPS up on the ready screen so the first fix is good. The run GPS takes over once running.
+  const running = !!state.active;
   useEffect(() => {
-    if (p.demoGps) return;
+    if (p.demoGps || running) return;
     let sub: Location.LocationSubscription | undefined;
     (async () => {
       try {
@@ -72,14 +75,13 @@ export default function LiveRun() {
         sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (loc) => {
           const fix = { t: loc.timestamp, lat: loc.coords.latitude, lng: loc.coords.longitude, acc: loc.coords.accuracy ?? 50 };
           setGpsFix(fix);
-          if (stateRef.current.active && source.current) dispatch({ type: 'sampled', fix });
         });
       } catch {
         setGpsDenied(true);
       }
     })();
     return () => sub?.remove();
-  }, [p.demoGps]);
+  }, [p.demoGps, running]);
 
   const startSource = () => {
     if (demo) {
@@ -101,7 +103,22 @@ export default function LiveRun() {
       source.current = { now: () => vt, stop: () => clearInterval(timer), setPaused: (x) => (paused = x) };
     } else {
       const timer = setInterval(() => dispatch({ type: 'ticked', now: Date.now() }), 1000);
-      source.current = { now: () => Date.now(), stop: () => clearInterval(timer), setPaused: () => {} };
+      const runId = stateRef.current.active?.id ?? 'unknown';
+      startRunGps({
+        runId,
+        onFix: (fix) => {
+          setGpsFix(fix);
+          if (stateRef.current.active?.id === runId) dispatch({ type: 'sampled', fix });
+        },
+      }).then(setGpsHow);
+      source.current = {
+        now: () => Date.now(),
+        stop: (how) => {
+          clearInterval(timer);
+          stopRunGps(how ?? 'detached');
+        },
+        setPaused: () => {},
+      };
     }
   };
   const speedRef = useRef(speed);
@@ -120,14 +137,17 @@ export default function LiveRun() {
     if (!fresh.length) return;
     spoken.current = fresh[fresh.length - 1].id;
     tap(fresh.some((c) => c.kind === 'step') ? 'heavy' : 'medium');
-    if (p.voice) {
-      Speech.stop();
-      Speech.speak(fresh[fresh.length - 1].text, { rate: 1.02 });
-    }
+    if (p.voice) say(fresh[fresh.length - 1].text);
   }, [L?.cues]);
 
   const begin = () => {
     tap('medium');
+    // Onboarding test: tapping Start is the finish line. Save the time and skip the run.
+    const result = lab.stop();
+    if (result) {
+      lab.save(result).then(() => router.replace({ pathname: '/lab', params: { done: String(result.seconds) } }));
+      return;
+    }
     setCount(3);
   };
   useEffect(() => {
@@ -140,7 +160,7 @@ export default function LiveRun() {
       tap('success');
       return;
     }
-    if (p.voice) Speech.speak(String(count), { rate: 1.1 });
+    if (p.voice) say(String(count), 1.1);
     const t = setTimeout(() => setCount((c) => (c === null ? null : c - 1)), 900);
     return () => clearTimeout(t);
   }, [count]);
@@ -159,15 +179,15 @@ export default function LiveRun() {
   const finish = (force = false) => {
     if (!force && (L?.distanceM ?? 0) < 100) return setConfirmShort(true);
     const id = state.active!.id;
-    source.current?.stop();
+    source.current?.stop('finished');
     source.current = null;
-    Speech.stop();
+    hush();
     dispatch({ type: 'runFinished', now: clock() });
     tap('success');
     router.replace({ pathname: '/run/[id]', params: { id, fresh: '1' } });
   };
   const discard = () => {
-    source.current?.stop();
+    source.current?.stop('discarded');
     source.current = null;
     dispatch({ type: 'runDiscarded' });
     router.replace('/');
@@ -244,7 +264,7 @@ export default function LiveRun() {
             </T>
             {L.phase === 'autopaused' ? <T style={{ color: C.amber, fontWeight: '700', fontSize: 13, marginTop: 1 }}>Auto-paused</T> : L.phase === 'paused' ? <T style={{ color: C.amber, fontWeight: '700', fontSize: 13, marginTop: 1 }}>Paused</T> : <T style={{ color: C.nightGrey, fontSize: 13, marginTop: 1 }}>Recording</T>}
           </View>
-          <GpsPill demo={demo} speed={speed} fix={null} quality={L.gps} />
+          <GpsPill demo={demo} speed={speed} fix={null} quality={L.gps} note={gpsHow === 'foreground' ? 'stops if locked' : undefined} />
         </Row>
 
         <View style={{ alignItems: 'center', marginTop: 6 }}>
@@ -410,7 +430,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-function GpsPill({ demo, speed, onSpeed, fix, quality }: { demo: boolean; speed: number; onSpeed?: () => void; fix: Fix | null; quality?: 'none' | 'good' | 'ok' | 'poor' }) {
+function GpsPill({ demo, speed, onSpeed, fix, quality, note }: { demo: boolean; speed: number; onSpeed?: () => void; fix: Fix | null; quality?: 'none' | 'good' | 'ok' | 'poor'; note?: string }) {
   const q = quality ?? (demo ? 'good' : !fix ? 'none' : fix.acc <= 10 ? 'good' : fix.acc <= 25 ? 'ok' : 'poor');
   const bars = q === 'good' ? 3 : q === 'ok' ? 2 : q === 'poor' ? 1 : 0;
   return (
@@ -420,7 +440,7 @@ function GpsPill({ demo, speed, onSpeed, fix, quality }: { demo: boolean; speed:
           <View key={i} style={{ width: 4, height: 6 + i * 4, borderRadius: 1.5, backgroundColor: i < bars ? C.lime : '#3A3A3E' }} />
         ))}
       </Row>
-      <T style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{demo ? `Demo GPS ${speed}×` : q === 'none' ? 'Finding GPS' : 'GPS'}</T>
+      <T style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{demo ? `Demo GPS ${speed}×` : q === 'none' ? 'Finding GPS' : note ? `GPS, ${note}` : 'GPS'}</T>
     </Pressable>
   );
 }
