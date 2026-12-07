@@ -601,7 +601,7 @@ const useStyles = makeStyles((C) => ({
   runLayout: { flex: 1 },
   topRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   eyebrow: { color: C.grey, fontSize: 12, fontWeight: '700', letterSpacing: 1.6, textTransform: 'uppercase' },
-  roundBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' },
+  roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' },
   stateMark: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stateDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.accent },
   stateText: { color: C.grey, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
