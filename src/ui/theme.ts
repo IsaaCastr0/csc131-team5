@@ -17,7 +17,8 @@ const light = {
   ink: '#1B1A17',
   ink2: '#4A463F',
   grey: '#6E6961', // muted text: passes 4.5:1 on bg, card and fill
-  grey2: '#A9A39A', // never for text: disabled marks, inactive bars, dashes
+  grey2: '#A9A39A', // never for text: disabled marks, dashes
+  quiet: '#8A857D', // solid quiet UI marks: inactive bars and rest outlines; 3:1 on bg, card and fill
   onInk: '#F7F4EF', // text and icons on an ink-filled button
   onInk2: '#A9A39A', // secondary text and hairlines on ink-filled surfaces
   // the one accent (today, progress, the start dot). Small text uses accentInk.
@@ -75,6 +76,7 @@ const dark: Palette = {
   ink2: '#CDC8BF',
   grey: '#A19B92',
   grey2: '#6B665E',
+  quiet: '#7A756D', // solid quiet UI marks: inactive bars and rest outlines; 3:1 on bg, card and fill
   onInk: '#161513',
   onInk2: '#6E6961', // secondary text and hairlines on ink-filled surfaces
   accent: '#D27D57',
@@ -125,6 +127,7 @@ export const contrastPairs: [keyof Palette, keyof Palette, number][] = [
   ['grey', 'bg', 4.5], ['grey', 'card', 4.5], ['grey', 'fill', 4.5],
   ['onInk', 'ink', 4.5], ['onInk2', 'ink', 4.5],
   ['accentInk', 'bg', 4.5], ['accentInk', 'card', 4.5], ['accentInk', 'accentBg', 4.5],
+  ['quiet', 'bg', 3], ['quiet', 'card', 3], ['quiet', 'fill', 3],
   ['accent', 'bg', 3], ['accent', 'card', 3], ['onAccent', 'accent', 3],
   ['goodInk', 'bg', 4.5], ['goodInk', 'card', 4.5], ['goodInk', 'goodBg', 4.5],
   ['good', 'bg', 3], ['good', 'card', 3],

@@ -264,9 +264,9 @@ function SplitBars({ run, u }: { run: Run; u: Units }) {
             <T style={{ color: C.grey, width: 24, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{label}</T>
             <View style={{ flex: 1, height: 12, justifyContent: 'center' }}>
               {showBar ? (
-                <View style={{ width: `${ratio * 100}%`, height: 4, borderRadius: 2, backgroundColor: isFastest ? C.accent : C.grey2, opacity: isFastest ? 1 : 0.62 }} />
+                <View style={{ width: `${ratio * 100}%`, height: 4, borderRadius: 2, backgroundColor: isFastest ? C.accent : C.quiet }} />
               ) : (
-                <View style={{ width: Math.max(18, 120 * (s.distanceM / unit)), height: 3, borderRadius: 2, backgroundColor: C.grey2, opacity: 0.42 }} />
+                <View style={{ width: Math.max(18, 120 * (s.distanceM / unit)), height: 3, borderRadius: 2, backgroundColor: C.quiet }} />
               )}
             </View>
             <T style={{ color: isFastest ? C.accentInk : fullSplit ? C.ink2 : C.grey, fontWeight: isFastest ? '700' : '500', width: 46, textAlign: 'right', fontSize: 13.5, fontVariant: ['tabular-nums'] }}>{fmtPace(pace, u)}</T>

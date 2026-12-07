@@ -142,7 +142,7 @@ export function Bars({ values, labels, highlight, height = 96, fmt = (v: number)
             return (
               <G key={i}>
                 {v > 0 ? (
-                  <Rect x={x} y={y} width={bw} height={bh} rx={Math.min(5, bw / 2)} fill={isH ? C.accent : C.grey2} fillOpacity={isH ? 1 : 0.52} />
+                  <Rect x={x} y={y} width={bw} height={bh} rx={Math.min(5, bw / 2)} fill={isH ? C.accent : C.quiet} />
                 ) : (
                   <Line x1={x + 1} x2={x + bw - 1} y1={baseY - 0.5} y2={baseY - 0.5} stroke={C.line2} strokeWidth={1} strokeLinecap="round" opacity={0.8} />
                 )}
