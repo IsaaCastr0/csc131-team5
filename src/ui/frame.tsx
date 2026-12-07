@@ -51,7 +51,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <View style={styles.logo}>
           <Ionicons name="pulse" size={16} color="#fff" />
         </View>
-        <T style={{ fontSize: 17, fontWeight: '800', letterSpacing: -0.4 }}>HealthTrack</T>
+        <T style={{ fontSize: 17, fontWeight: '800', letterSpacing: -0.4 }}>Lace</T>
       </View>
       <View style={styles.toggle}>
         {(['phone', 'web'] as const).map((m) => (
@@ -96,7 +96,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <T style={styles.kicker}>Running, planned for you</T>
             <T style={styles.headline}>Know what to run today.</T>
             <T style={styles.body}>
-              HealthTrack builds a 6-week plan around your schedule, warms you up, coaches every rep, and adapts after each run. Open it, press start, go.
+              Lace builds a 6-week plan around your schedule, warms you up, coaches every rep, and adapts after each run. Open it, press start, go.
             </T>
             {[
               ['flash-outline', 'Adaptive plans that ease off when you need it'],

@@ -438,7 +438,7 @@ function Welcome({
             letterSpacing: -0.5,
           }}
         >
-          HealthTrack
+          Lace
         </T>
       </Row>
 
@@ -911,7 +911,7 @@ function QuickStart() {
               <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="pulse" size={19} color="#fff" />
               </View>
-              <T style={{ fontSize: 19, fontWeight: '800', letterSpacing: -0.5 }}>HealthTrack</T>
+              <T style={{ fontSize: 19, fontWeight: '800', letterSpacing: -0.5 }}>Lace</T>
             </Row>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 28 }} showsVerticalScrollIndicator={false}>
               <T style={{ fontSize: 40, fontWeight: '800', letterSpacing: -1.6, lineHeight: 43 }}>Know what to run today.</T>

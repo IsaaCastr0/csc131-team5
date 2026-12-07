@@ -402,7 +402,7 @@ export function Paywall() {
   return (
     <View>
       <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
-        <Eyebrow>HealthTrack Pro</Eyebrow>
+        <Eyebrow>Lace Pro</Eyebrow>
         <MaterialCommunityIcons name="crown" size={26} color={C.ink2} />
       </Row>
       <T style={{ fontSize: 36, fontWeight: '800', letterSpacing: -1.4, marginTop: 10 }}>Everything, unlocked.</T>

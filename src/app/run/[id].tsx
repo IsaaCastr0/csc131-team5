@@ -242,7 +242,7 @@ function ShareCard({ run }: { run: Run }) {
             <View style={{ width: 22, height: 22, borderRadius: 7, backgroundColor: fg, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="pulse" size={13} color={bg} />
             </View>
-            <T style={{ color: fg, fontWeight: '800' }}>HealthTrack</T>
+            <T style={{ color: fg, fontWeight: '800' }}>Lace</T>
           </Row>
           <T style={{ color: dark ? '#8D8D93' : C.grey, fontSize: 13 }}>{fmtDate(run.startedAt)}</T>
         </Row>
@@ -272,7 +272,7 @@ function ShareCard({ run }: { run: Run }) {
       </Row>
       <T style={{ color: C.grey, fontSize: 13, marginTop: 10, textAlign: 'center' }}>The first and last 150 m are hidden so your start never shows.</T>
       <Button style={{ marginTop: 14 }} icon="share-outline" label={shared ? 'Copied' : 'Share'} onPress={async () => {
-        const text = `${fmtDist(run.distanceM, u)} ${u} in ${fmtDuration(run.movingS)} with HealthTrack`;
+        const text = `${fmtDist(run.distanceM, u)} ${u} in ${fmtDuration(run.movingS)} with Lace`;
         try {
           const { Share } = await import('react-native');
           await Share.share({ message: text });

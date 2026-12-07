@@ -202,7 +202,7 @@ export default function You() {
         </Press>
         <Dashed />
         <Press onPress={() => !p.pro && sheet.open(<Paywall />)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }}>
-          <T style={{ fontWeight: '600', flex: 1 }}>HealthTrack Pro</T>
+          <T style={{ fontWeight: '600', flex: 1 }}>Lace Pro</T>
           <T style={{ color: p.pro ? C.green : C.grey, fontWeight: '600' }}>{p.pro ? 'Active' : 'Upgrade'}</T>
         </Press>
         <Dashed />
