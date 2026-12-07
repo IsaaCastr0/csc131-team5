@@ -128,7 +128,7 @@ export default function You() {
   const routes = state.routes.length ? (
     <Section title="Routes">
       {state.routes.map((r, i) => (
-        <RowShell key={r.id} minHeight={70} last={i === state.routes.length - 1}>
+        <RowShell key={r.id} minHeight={70} last={i === state.routes.length - 1} separatorInset={74}>
           <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: C.fill, overflow: 'hidden' }}>
             <RouteTrace track={r.track} width={44} height={44} strokeWidth={1.7} dots={false} />
           </View>
@@ -171,7 +171,7 @@ export default function You() {
       {runs.map((r, i) => {
         const showAllRow = state.runs.length > 6;
         return (
-          <RowShell key={r.id} minHeight={68} last={i === runs.length - 1 && !showAllRow} onPress={() => router.push(`/run/${r.id}`)}>
+          <RowShell key={r.id} minHeight={68} last={i === runs.length - 1 && !showAllRow} separatorInset={72} onPress={() => router.push(`/run/${r.id}`)}>
             <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: C.fill, overflow: 'hidden' }}>
               <RouteTrace track={r.track} width={42} height={42} strokeWidth={1.5} dots={false} />
             </View>
@@ -278,7 +278,7 @@ function Hairline({ inset = 18 }: { inset?: number }) {
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: C.line, marginLeft: inset }} />;
 }
 
-function RowShell({ children, onPress, last, minHeight = 60, accessibilityLabel }: { children: ReactNode; onPress?: false | (() => void); last?: boolean; minHeight?: number; accessibilityLabel?: string }) {
+function RowShell({ children, onPress, last, minHeight = 60, separatorInset = 18, accessibilityLabel }: { children: ReactNode; onPress?: false | (() => void); last?: boolean; minHeight?: number; separatorInset?: number; accessibilityLabel?: string }) {
   const style = { minHeight, paddingHorizontal: 18, paddingVertical: 9, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 };
   return (
     <View>
@@ -289,7 +289,7 @@ function RowShell({ children, onPress, last, minHeight = 60, accessibilityLabel 
       ) : (
         <View style={style}>{children}</View>
       )}
-      {!last && <Hairline />}
+      {!last && <Hairline inset={separatorInset} />}
     </View>
   );
 }
