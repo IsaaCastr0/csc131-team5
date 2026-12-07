@@ -175,10 +175,10 @@ function drawStreets(w: number, h: number, routePark: boolean, C: Palette) {
   const river = `M${-20},${h * 0.92} C${w * 0.3},${h * 0.78} ${w * 0.55},${h * 1.02} ${w + 20},${h * 0.86}`;
   return (
     <>
-      <Path d={lines.join(' ')} stroke={C.mapStreet} strokeWidth={1.6} fill="none" />
-      <Path d={major.join(' ')} stroke={C.mapStreet} strokeWidth={4} fill="none" />
+      <Path d={lines.join(' ')} stroke={C.mapStreet} strokeOpacity={0.75} strokeWidth={1.2} fill="none" />
+      <Path d={major.join(' ')} stroke={C.mapStreet} strokeOpacity={0.85} strokeWidth={3.2} fill="none" />
       {!routePark && <Path d={park} fill={C.mapPark} stroke={C.mapPlanned} strokeWidth={0.8} />}
-      <Path d={river} stroke={C.mapWater} strokeWidth={20} fill="none" strokeLinecap="round" />
+      <Path d={river} stroke={C.mapWater} strokeOpacity={0.8} strokeWidth={16} fill="none" strokeLinecap="round" />
     </>
   );
 }
