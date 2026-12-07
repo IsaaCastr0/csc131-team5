@@ -48,7 +48,7 @@ const QUESTION_STEPS = 6;
 
 const GOAL_COPY: Record<Goal, string> = {
   faster: 'Shorter, quicker efforts with plenty of easy running.',
-  longer: 'Build up to longer runs at a comfortable pace.',
+  longer: 'Build up to longer runs without pushing too hard.',
   consistent: 'Mostly easy running, with walking breaks if needed.',
 };
 
@@ -74,7 +74,7 @@ const PLAIN_SESSION_TITLE: Record<SessionType, string> = {
   long: 'Long run',
   strides: 'Easy run + quick bursts',
   tempo: 'Steady strong run',
-  intervals: 'Fast repeats',
+  intervals: 'Fast bursts with rests',
   hills: 'Hill repeats',
   runwalk: 'Run / walk',
   benchmark: 'Timed run',
