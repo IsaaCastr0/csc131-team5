@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { FEEL_LABELS, paceFor } from '@/core/coach';
 import { fmtDate, fmtTimeOfDay } from '@/core/dates';
 import { fmtDelta, fmtDist, fmtDuration, fmtPace, fmtPaceRange, unitMeters } from '@/core/format';
@@ -45,7 +45,10 @@ export default function RunSummary() {
   const close = () => (isFresh ? router.replace('/') : router.canGoBack() ? router.back() : router.replace('/'));
   const top = frame.insets.top + (frame.mode === 'web' ? 24 : 8);
   const roundBtn = { width: 38, height: 38, borderRadius: 19, backgroundColor: C.fill, alignItems: 'center' as const, justifyContent: 'center' as const };
-  const headline = `${fmtDist(run.distanceM, u)} ${u} · ${fmtDuration(run.movingS)} · ${fmtPace(avg, u)}/${u}`;
+  const distanceTime = `${fmtDist(run.distanceM, u)} ${u} · ${fmtDuration(run.movingS)}`;
+  const paceLine = `${fmtPace(avg, u)}/${u}`;
+  const headline = `${distanceTime} · ${paceLine}`;
+  const wrapPace = Platform.OS === 'web' && headline.length > 26;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -71,11 +74,11 @@ export default function RunSummary() {
           </View>
 
           <T
-            numberOfLines={1}
+            numberOfLines={Platform.OS === 'web' ? undefined : 1}
             adjustsFontSizeToFit
             minimumFontScale={0.72}
             style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.7, marginTop: 19, fontVariant: ['tabular-nums'] }}>
-            {headline}
+            {wrapPace ? `${distanceTime}\n${paceLine}` : headline}
           </T>
 
           {sp.length > 0 && (
