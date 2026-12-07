@@ -240,8 +240,8 @@ function benchmarkCopy(days?: number): string | undefined {
   if (days === undefined || days < 0) return undefined;
   if (days === 0) return 'Benchmark day is today';
   if (days === 1) return 'Benchmark day is tomorrow';
-  if (days < 7) return `${days} days to your benchmark`;
-  const weeks = Math.ceil(days / 7);
+  if (days < 10) return `${days} days to your benchmark`;
+  const weeks = Math.round(days / 7);
   return `${weeks} week${weeks === 1 ? '' : 's'} to your benchmark`;
 }
 
