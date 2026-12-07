@@ -317,7 +317,7 @@ function ShareCard({ run }: { run: Run }) {
         <Row style={{ gap: 18, marginTop: 6 }}>
           <T style={{ color: fg, fontWeight: '700', fontSize: 16, fontVariant: ['tabular-nums'] }}>{fmtDuration(run.movingS)}</T>
           <T style={{ color: fg, fontWeight: '700', fontSize: 16, fontVariant: ['tabular-nums'] }}>{`${fmtPace(run.movingS / (run.distanceM / 1000), u)} /${u}`}</T>
-          <T style={{ color: muted, fontSize: 16 }} numberOfLines={1}>{run.title}</T>
+          <T style={{ color: muted, fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{run.title}</T>
         </Row>
       </View>
       <Row style={{ gap: 8, marginTop: 14 }}>
