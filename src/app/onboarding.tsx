@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Keyboard,
   Platform,
@@ -327,23 +327,83 @@ function FullSetup() {
 function useStepTransition(step: number) {
   const reduceMotion = useReducedMotion();
   const [shownStep, setShownStep] = useState(step);
+  const [settling, setSettling] = useState(false);
   const opacity = useSharedValue(1);
   const shift = useSharedValue(0);
+  const targetRef = useRef(step);
+  const shownRef = useRef(step);
+  const generationRef = useRef(0);
+  const settlingRef = useRef(false);
 
-  const commitStep = useCallback(
-    (n: number, offset: number) => {
-      shift.set(offset);
-      setShownStep(n);
+  const markSettling = useCallback((on: boolean) => {
+    settlingRef.current = on;
+    setSettling(on);
+  }, []);
+
+  const finishReveal = useCallback(
+    (generation: number) => {
+      if (generation === generationRef.current) markSettling(false);
     },
-    [shift]
+    [markSettling]
+  );
+
+  const reveal = useCallback(
+    (generation: number) => {
+      const inMs = reduceMotion ? 110 : 220;
+      opacity.set(
+        withTiming(
+          1,
+          {
+            duration: inMs,
+            easing: Easing.out(Easing.cubic),
+          },
+          (finished) => {
+            if (finished) runOnJS(finishReveal)(generation);
+          }
+        )
+      );
+      shift.set(
+        withTiming(0, {
+          duration: reduceMotion ? 0 : inMs,
+          easing: Easing.out(Easing.cubic),
+        })
+      );
+    },
+    [reduceMotion, opacity, shift, finishReveal]
+  );
+
+  const commitTarget = useCallback(
+    (generation: number) => {
+      if (generation !== generationRef.current) return;
+
+      const target = targetRef.current;
+      const shown = shownRef.current;
+      if (target === shown) {
+        reveal(generation);
+        return;
+      }
+
+      shift.set(reduceMotion ? 0 : target > shown ? 12 : -12);
+      shownRef.current = target;
+      setShownStep(target);
+    },
+    [reduceMotion, reveal, shift]
   );
 
   useEffect(() => {
-    if (step === shownStep) return;
+    targetRef.current = step;
+    shownRef.current = shownStep;
+    const generation = ++generationRef.current;
 
-    const forward = step > shownStep;
+    if (step === shownStep) {
+      if (settlingRef.current || opacity.get() !== 1 || shift.get() !== 0) {
+        reveal(generation);
+      }
+      return;
+    }
+
+    markSettling(true);
     const outMs = reduceMotion ? 70 : 110;
-    const offset = reduceMotion ? 0 : forward ? 12 : -12;
     opacity.set(
       withTiming(
         0,
@@ -352,34 +412,31 @@ function useStepTransition(step: number) {
           easing: Easing.out(Easing.cubic),
         },
         (finished) => {
-          if (finished) runOnJS(commitStep)(step, offset);
+          if (finished) runOnJS(commitTarget)(generation);
         }
       )
     );
-  }, [step, shownStep, reduceMotion, opacity, commitStep]);
-
-  useEffect(() => {
-    const inMs = reduceMotion ? 110 : 220;
-    opacity.set(
-      withTiming(1, {
-        duration: inMs,
-        easing: Easing.out(Easing.cubic),
-      })
-    );
-    shift.set(
-      withTiming(0, {
-        duration: reduceMotion ? 0 : inMs,
-        easing: Easing.out(Easing.cubic),
-      })
-    );
-  }, [shownStep, reduceMotion, opacity, shift]);
+  }, [
+    step,
+    shownStep,
+    reduceMotion,
+    opacity,
+    shift,
+    reveal,
+    commitTarget,
+    markSettling,
+  ]);
 
   const style = useAnimatedStyle(() => ({
     opacity: opacity.get(),
     transform: [{ translateY: shift.get() }],
   }));
 
-  return { shownStep, style };
+  return {
+    shownStep,
+    style,
+    transitioning: settling || step !== shownStep,
+  };
 }
 
 function Welcome({
