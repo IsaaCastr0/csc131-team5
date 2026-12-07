@@ -7,7 +7,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { COOLDOWN, WARMUP } from '@/core/library';
 import { useStore } from '@/state/store';
 import { markWarmed } from '@/state/warmed';
-import { useColors } from '@/ui/appearance';
+import { makeStyles, useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { Button, Eyebrow, Press, Row, T, tap } from '@/ui/kit';
 
@@ -16,6 +16,7 @@ export default function Warmup() {
   const { state } = useStore();
   const frame = useFrame();
   const C = useColors();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ sessionId?: string; workoutId?: string; mode?: string }>();
   const cool = params.mode === 'cooldown';
   const drills = cool ? COOLDOWN : WARMUP;
@@ -47,47 +48,80 @@ export default function Warmup() {
     return () => clearTimeout(t);
   }, [left, paused]);
 
-  const size = 240;
-  const r = 108;
+  const size = 252;
+  const r = 116;
   const circ = 2 * Math.PI * r;
   const p = 1 - left / drill.seconds;
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: frame.insets.top + 10, paddingBottom: frame.insets.bottom + 16, paddingHorizontal: 22 }}>
-      <View style={{ flex: 1, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
+    <View style={[styles.screen, { paddingTop: frame.insets.top + 10, paddingBottom: frame.insets.bottom + 16 }]}>
+      <View style={styles.content}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Press onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Close">
+          <Press onPress={() => router.back()} style={styles.closeBtn} accessibilityLabel="Close">
             <Ionicons name="close" size={20} color={C.ink} />
           </Press>
           <Eyebrow>{cool ? 'Cool down' : 'Warm up'}</Eyebrow>
-          <Press onPress={done} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
-            <T style={{ fontWeight: '700', fontSize: 14 }}>Skip all</T>
+          <Press onPress={done} style={styles.skipBtn} accessibilityLabel="Skip all">
+            <T style={styles.skipText}>Skip all</T>
           </Press>
         </Row>
-        <Row style={{ gap: 5, marginTop: 18 }}>
+
+        <Row style={styles.segments}>
           {drills.map((_, k) => (
-            <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: k < i ? C.ink : k === i ? C.accent : C.fill2 }} />
+            <View key={k} style={[styles.segment, { backgroundColor: k < i ? C.ink : k === i ? C.accent : C.fill2 }]} />
           ))}
         </Row>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+
+        <View style={styles.middle}>
           <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={size} height={size} style={{ position: 'absolute' }}>
-              <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.fill2} strokeWidth={12} fill="none" />
-              <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.ink} strokeWidth={12} fill="none" strokeLinecap="round" strokeDasharray={`${circ}`} strokeDashoffset={circ * (1 - p)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+              <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.fill2} strokeWidth={5} fill="none" />
+              <Circle
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                stroke={paused ? C.grey2 : C.accent}
+                strokeWidth={5}
+                fill="none"
+                strokeLinecap="round"
+                strokeDasharray={`${circ}`}
+                strokeDashoffset={circ * (1 - p)}
+                transform={`rotate(-90 ${size / 2} ${size / 2})`}
+              />
             </Svg>
-            <Ionicons name={drill.icon as never} size={30} color={C.grey} />
-            <T style={{ fontSize: 72, fontWeight: '800', letterSpacing: -3, fontVariant: ['tabular-nums'] }}>{left}</T>
-            <T style={{ color: C.grey, marginTop: -4 }}>seconds</T>
+            <Ionicons name={drill.icon as never} size={25} color={C.grey} />
+            <T style={[styles.timer, paused && { color: C.grey }]}>{left}</T>
+            <T style={styles.seconds}>{paused ? 'paused' : 'seconds'}</T>
           </View>
-          <T style={{ color: C.grey, marginTop: 30, fontWeight: '600' }}>{`${i + 1} of ${drills.length}`}</T>
-          <T style={{ fontSize: 38, fontWeight: '800', letterSpacing: -1.4, marginTop: 4, textAlign: 'center' }}>{drill.name}</T>
-          <T style={{ color: C.ink2, fontSize: 17, lineHeight: 24, marginTop: 8, textAlign: 'center', maxWidth: 320 }}>{drill.cue}</T>
-          {drills[i + 1] && <T style={{ color: C.grey, marginTop: 18 }}>{`Next: ${drills[i + 1].name}`}</T>}
+
+          <T style={styles.count}>{`${i + 1} of ${drills.length}`}</T>
+          <T style={styles.drillName}>{drill.name}</T>
+          <T style={styles.cue}>{drill.cue}</T>
+          {drills[i + 1] && <T style={styles.next}>{`Next: ${drills[i + 1].name}`}</T>}
         </View>
+
         <Row style={{ gap: 10 }}>
-          <Button kind="secondary" label={paused ? 'Resume' : 'Pause'} icon={paused ? 'play' : 'pause'} onPress={() => setPaused(!paused)} style={{ flex: 1 }} />
-          <Button label={i + 1 >= drills.length ? (cool ? 'Done' : 'Start run') : 'Next'} onPress={next} style={{ flex: 1 }} />
+          <Button kind={paused ? 'primary' : 'secondary'} label={paused ? 'Resume' : 'Pause'} onPress={() => setPaused(!paused)} style={styles.action} />
+          <Button kind={paused ? 'secondary' : 'primary'} label={i + 1 >= drills.length ? (cool ? 'Done' : 'Start run') : 'Next'} onPress={next} style={styles.action} />
         </Row>
       </View>
     </View>
   );
 }
+
+const useStyles = makeStyles((C) => ({
+  screen: { flex: 1, backgroundColor: C.bg, paddingHorizontal: 22 },
+  content: { flex: 1, maxWidth: 520, width: '100%', alignSelf: 'center' },
+  closeBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' },
+  skipBtn: { minWidth: 64, height: 40, alignItems: 'center', justifyContent: 'center' },
+  skipText: { color: C.ink2, fontWeight: '600', fontSize: 15 },
+  segments: { gap: 5, marginTop: 20 },
+  segment: { flex: 1, height: 3, borderRadius: 2 },
+  middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 22 },
+  timer: { color: C.ink, fontSize: 82, lineHeight: 88, fontWeight: '800', letterSpacing: -3.4, fontVariant: ['tabular-nums'], marginTop: 2 },
+  seconds: { color: C.grey, fontSize: 14, marginTop: -3 },
+  count: { color: C.grey, marginTop: 26, fontSize: 13, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
+  drillName: { color: C.ink, fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -1.4, marginTop: 5, textAlign: 'center' },
+  cue: { color: C.ink2, fontSize: 17, lineHeight: 24, marginTop: 8, textAlign: 'center', maxWidth: 320 },
+  next: { color: C.grey, marginTop: 18, fontSize: 15 },
+  action: { flex: 1, height: 62, borderRadius: 31 },
+}));
