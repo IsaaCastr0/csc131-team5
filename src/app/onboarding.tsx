@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Keyboard,
   Platform,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import Animated, {
   Easing,
+  runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -329,25 +330,33 @@ function useStepTransition(step: number) {
   const opacity = useSharedValue(1);
   const shift = useSharedValue(0);
 
+  const commitStep = useCallback(
+    (n: number, offset: number) => {
+      shift.set(offset);
+      setShownStep(n);
+    },
+    [shift]
+  );
+
   useEffect(() => {
     if (step === shownStep) return;
 
     const forward = step > shownStep;
     const outMs = reduceMotion ? 70 : 110;
+    const offset = reduceMotion ? 0 : forward ? 12 : -12;
     opacity.set(
-      withTiming(0, {
-        duration: outMs,
-        easing: Easing.out(Easing.cubic),
-      })
+      withTiming(
+        0,
+        {
+          duration: outMs,
+          easing: Easing.out(Easing.cubic),
+        },
+        (finished) => {
+          if (finished) runOnJS(commitStep)(step, offset);
+        }
+      )
     );
-
-    const id = setTimeout(() => {
-      shift.set(reduceMotion ? 0 : forward ? 12 : -12);
-      setShownStep(step);
-    }, outMs);
-
-    return () => clearTimeout(id);
-  }, [step, shownStep, reduceMotion, opacity, shift]);
+  }, [step, shownStep, reduceMotion, opacity, commitStep]);
 
   useEffect(() => {
     const inMs = reduceMotion ? 110 : 220;
