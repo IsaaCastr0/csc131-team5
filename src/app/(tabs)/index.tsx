@@ -60,6 +60,12 @@ function targetLine(session: Session, state: State, now: number, u: Units): stri
   return detail ? `${detail} · ${pace}` : pace;
 }
 
+function doneLine(session: Session, state: State, u: Units): string {
+  const run = state.runs.find((r) => r.id === session.runId);
+  if (!run || run.distanceM <= 0) return 'Logged today';
+  return `Logged ${fmtDist(run.distanceM, u, 1)} ${u} in ${fmtDuration(run.movingS)}`;
+}
+
 export default function Home() {
   const { state } = useStore();
   const now = useNow();
@@ -83,7 +89,7 @@ export default function Home() {
         eyebrow: 'Your run today',
         status: t.done ? 'Completed' : t.carried ? 'Moved here' : undefined,
         title: heroTitle(s),
-        secondary: targetLine(s, state, now, u),
+        secondary: t.done ? doneLine(s, state, u) : targetLine(s, state, now, u),
         coach: t.done ? 'Done for today. Anything extra is a bonus.' : t.why,
         button: 'Start',
         buttonLabel: t.done ? 'Start another run' : 'Start today’s run',
