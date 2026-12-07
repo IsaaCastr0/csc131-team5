@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { makeStyles, useColors } from './appearance';
 import { T } from './kit';
-import { font } from './theme';
+import { font, serif } from './theme';
 
 type Mode = 'native' | 'phone' | 'web';
 type Frame = { mode: Mode; width: number; height: number; insets: { top: number; bottom: number } };
@@ -48,10 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const nav = (
     <View style={styles.nav}>
       <View style={styles.brand}>
-        <View style={styles.logo}>
-          <Ionicons name="pulse" size={16} color={C.onInk} />
-        </View>
-        <T style={{ fontSize: 17, fontWeight: '800', letterSpacing: -0.4 }}>Lace</T>
+        <T style={[{ fontSize: 25, fontWeight: '500', letterSpacing: -0.5 }, serif]}>lace</T>
       </View>
       <View style={styles.toggle}>
         {(['phone', 'web'] as const).map((m) => (
@@ -138,7 +135,6 @@ const useStyles = makeStyles((C) => ({
   page: { flex: 1, backgroundColor: C.page },
   nav: { height: NAV_H, paddingHorizontal: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.bar, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.line, zIndex: 10 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, width: 280 },
-  logo: { width: 30, height: 30, borderRadius: 9, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   toggle: { flexDirection: 'row', backgroundColor: C.fill, borderRadius: 999, padding: 3 },
   toggleItem: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, height: 36, borderRadius: 999 },
   toggleOn: { backgroundColor: C.card, ...(C.shadow as object) } as object,

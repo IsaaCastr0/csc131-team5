@@ -24,8 +24,8 @@ const TabButton = forwardRef<View, Btn>(({ icon, iconOn, label, web, isFocused, 
       }}
       accessibilityLabel={label}
       style={[styles.btn, web && styles.btnWeb, isFocused && styles.btnOn]}>
-      <Ionicons name={isFocused ? iconOn : icon} size={web ? 17 : 22} color={isFocused ? C.ink : C.grey} />
-      {web && <T style={{ fontSize: 14, fontWeight: '600', color: isFocused ? C.ink : C.grey }}>{label}</T>}
+      <Ionicons name={isFocused ? iconOn : icon} size={web ? 17 : 21} color={isFocused ? C.onInk : C.grey} />
+      {web && <T style={{ fontSize: 14, fontWeight: '600', color: isFocused ? C.onInk : C.grey }}>{label}</T>}
     </Pressable>
   );
 });
@@ -46,7 +46,7 @@ export default function TabsLayout() {
   return (
     <Tabs>
       <TabSlot style={{ flex: 1, minHeight: 0 }} />
-      <View pointerEvents="box-none" style={[styles.wrap, web ? { top: 14, bottom: undefined } : { bottom: frame.insets.bottom + (frame.mode === 'native' ? 0 : 6) }]}>
+      <View pointerEvents="box-none" style={[styles.wrap, web ? { top: 14, bottom: undefined } : { bottom: frame.insets.bottom + 10 }]}>
         <View style={[styles.bar, web && { padding: 4 }]}>
           {Platform.OS !== 'web' && <BlurView intensity={40} tint={C.blur} style={StyleSheet.absoluteFill} />}
           {items.map((it) => (
@@ -69,17 +69,17 @@ const useStyles = makeStyles((C) => ({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 20 },
   bar: {
     flexDirection: 'row',
-    gap: 4,
-    padding: 6,
+    gap: 2,
+    padding: 5,
     borderRadius: 999,
     overflow: 'hidden',
     backgroundColor: C.bar,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: C.line,
-    ...(C.shadowFloat as object),
-    ...(Platform.OS === 'web' ? { backdropFilter: 'blur(20px) saturate(1.6)' } : {}),
+    borderColor: C.line2,
+    ...(C.shadow as object),
+    ...(Platform.OS === 'web' ? { backdropFilter: 'blur(18px)' } : {}),
   } as object,
-  btn: { width: 62, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  btnWeb: { width: 'auto', flexDirection: 'row', gap: 7, paddingHorizontal: 18, height: 40 },
-  btnOn: { backgroundColor: C.fill },
+  btn: { width: 56, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  btnWeb: { width: 'auto', flexDirection: 'row', gap: 7, paddingHorizontal: 16, height: 38 },
+  btnOn: { backgroundColor: C.ink },
 }));
