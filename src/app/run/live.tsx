@@ -280,7 +280,7 @@ export default function LiveRun() {
       : step
         ? step.next
           ? `Lacey: next up, ${step.next.toLowerCase()}`
-          : 'Lacey: last step.'
+          : 'Lacey: keep it controlled.'
         : L.stepsDone
           ? 'Lacey: session complete. Finish when you are ready.'
           : 'Lacey: no target, just run.';
