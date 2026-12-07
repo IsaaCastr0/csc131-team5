@@ -47,7 +47,8 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
   const plannedPts: Pt[] = frame && planned && planned.length > 2 ? planned.map(frame) : [];
   const plannedD = plannedPts.length > 2 ? toPath(plannedPts) : '';
   const runPts: Pt[] = frame ? [...track, ...(here ? [here] : [])].map(frame) : [];
-  const ranD = frame && runPts.length ? toPath(visibleRunPath(runPts, plannedPts)) : '';
+  const ranD = frame && runPts.length > 1 ? toPath(runPts) : '';
+  const runDot = runPts.length && pathLength(runPts) < 8 ? runPts[0] : null;
   const start = frame && (track[0] ?? planned?.[0]) ? frame((track[0] ?? planned![0]) as LatLng) : null;
   const dot = frame && (here ?? track[track.length - 1]) ? frame((here ?? track[track.length - 1]) as LatLng) : null;
 
@@ -69,6 +70,12 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
             <>
               <Path d={ranD} stroke={C.mapBg} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
               <Path d={ranD} stroke={C.mapRoute} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            </>
+          ) : null}
+          {runDot ? (
+            <>
+              <Circle cx={runDot[0]} cy={runDot[1]} r={4.5} fill={C.mapBg} />
+              <Circle cx={runDot[0]} cy={runDot[1]} r={2.25} fill={C.mapRoute} />
             </>
           ) : null}
           {start ? <StartMark x={start[0]} y={start[1]} /> : null}
@@ -121,37 +128,14 @@ function StartMark({ x, y }: { x: number; y: number }) {
 }
 
 /**
- * GPS tracks start as a point, which makes the ink route invisible just when the
- * runner most needs confirmation. Give a tiny trace a 28 pt tail, in the direction
- * of travel when we know it, without changing the underlying track data.
+ * A GPS track can begin as one point or a sub-pixel line. The drawn route never
+ * invents extra points; while the real trace is still tiny, the start gets the
+ * same round mark a very short round-capped stroke would have.
  */
-function visibleRunPath(run: Pt[], planned: Pt[]): Pt[] {
-  if (run.length < 2) {
-    if (!run.length) return run;
-    const end = run[run.length - 1];
-    const d = direction(end, end, planned);
-    const tail: Pt = [end[0] - d[0] * 28, end[1] - d[1] * 28];
-    return [tail, end];
-  }
+function pathLength(run: Pt[]) {
   let length = 0;
   for (let i = 1; i < run.length; i++) length += Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]);
-  if (length >= 28) return run;
-  const end = run[run.length - 1];
-  const d = direction(run[0], end, planned);
-  const tail: Pt = [end[0] - d[0] * 28, end[1] - d[1] * 28];
-  return [tail, end];
-}
-
-function direction(start: Pt, end: Pt, planned: Pt[]): Pt {
-  let dx = end[0] - start[0];
-  let dy = end[1] - start[1];
-  if (Math.hypot(dx, dy) < 0.5 && planned.length > 1) {
-    dx = planned[1][0] - planned[0][0];
-    dy = planned[1][1] - planned[0][1];
-  }
-  if (Math.hypot(dx, dy) < 0.5) return [1, 0];
-  const len = Math.hypot(dx, dy);
-  return [dx / len, dy / len];
+  return length;
 }
 
 /** A quiet, made-up street map: a park, a river and a tilted street grid. */
