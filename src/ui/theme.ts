@@ -1,30 +1,30 @@
 // The one place colors live. Every other file reads them through useColors()
 // or makeStyles() from ./appearance. Palette follows concepts/BRIEF.md:
-// warm paper, ink, warm greys, one sparing clay accent, calm green for "done".
+// light mode is neutral white, black and grey (owner's call, 2026-12-06); dark stays warm charcoal; one sparing clay accent, calm green for "done".
 
 export type Scheme = 'light' | 'dark';
 
 const light = {
   scheme: 'light' as Scheme,
   // surfaces
-  bg: '#F7F4EF', // paper
+  bg: '#F2F2F4', // cool light grey; cards are white
   card: '#FFFFFF',
-  fill: '#EFEBE4', // chips, tracks, quiet buttons
-  fill2: '#E6E1D9', // pressed / selected quiet fill
-  line: '#E6E1D9', // hairlines
-  line2: '#D9D4CC', // outlines that must be seen (rating circles, inputs)
+  fill: '#EDEDF0', // chips, tracks, quiet buttons
+  fill2: '#E2E2E6', // pressed / selected quiet fill
+  line: '#E5E5EA', // hairlines
+  line2: '#D1D1D6', // outlines that must be seen (rating circles, inputs)
   // text
-  ink: '#1B1A17',
-  ink2: '#4A463F',
-  grey: '#6E6961', // muted text: passes 4.5:1 on bg, card and fill
-  grey2: '#A9A39A', // never for text: disabled marks, dashes
-  quiet: '#8A857D', // solid quiet UI marks: inactive bars and rest outlines; 3:1 on bg, card and fill
-  onInk: '#F7F4EF', // text and icons on an ink-filled button
-  onInk2: '#A9A39A', // secondary text and hairlines on ink-filled surfaces
+  ink: '#0B0B0C',
+  ink2: '#3A3A3C',
+  grey: '#636366', // muted text: passes 4.5:1 on bg, card and fill
+  grey2: '#AEAEB2', // never for text: disabled marks, dashes
+  quiet: '#86868B', // solid quiet UI marks: inactive bars and rest outlines; 3:1 on bg, card and fill
+  onInk: '#FFFFFF', // text and icons on an ink-filled button
+  onInk2: '#AEAEB2', // secondary text and hairlines on ink-filled surfaces
   // the one accent (today, progress, the start dot). Small text uses accentInk.
   accent: '#B8623F',
   accentInk: '#9C4F2F',
-  accentBg: '#F4E9E2',
+  accentBg: '#F3ECE8',
   onAccent: '#FFFFFF', // icons only on accent; no body text on accent fills
   // state
   good: '#5E7D5A', // done, on target
@@ -33,33 +33,33 @@ const light = {
   warn: '#87600F', // off pace, paused
   danger: '#B4433A', // stop, discard
   // map
-  mapBg: '#ECE8E1',
-  mapStreet: '#FAF8F4',
-  mapRoute: '#1B1A17',
-  mapPlanned: '#A9A39A',
+  mapBg: '#ECECEF',
+  mapStreet: '#FFFFFF',
+  mapRoute: '#0B0B0C',
+  mapPlanned: '#AEAEB2',
   mapPark: '#DDE5DA', // quiet green space on the drawn map
   mapWater: '#DDE4E4', // desaturated water on the drawn map
   // overlays and chrome
-  scrim: 'rgba(27,26,23,0.32)',
-  scrimStrong: 'rgba(247,244,239,0.94)', // full-screen countdown / lock
-  bar: 'rgba(247,244,239,0.86)', // floating tab bar and sheet glass
-  handle: 'rgba(27,26,23,0.18)',
+  scrim: 'rgba(11,11,12,0.32)',
+  scrimStrong: 'rgba(242,242,244,0.94)', // full-screen countdown / lock
+  bar: 'rgba(255,255,255,0.86)', // floating tab bar and sheet glass
+  handle: 'rgba(11,11,12,0.18)',
   blur: 'light' as Scheme, // expo-blur tint
   statusBar: 'dark' as 'dark' | 'light', // expo-status-bar style
-  shadow: { boxShadow: '0px 1px 2px rgba(27,26,23,0.04), 0px 8px 24px rgba(27,26,23,0.05)' } as object,
-  shadowFloat: { boxShadow: '0px 2px 6px rgba(27,26,23,0.06), 0px 14px 40px rgba(27,26,23,0.12)' } as object,
+  shadow: { boxShadow: '0px 1px 2px rgba(0,0,0,0.04), 0px 8px 24px rgba(0,0,0,0.05)' } as object,
+  shadowFloat: { boxShadow: '0px 2px 6px rgba(0,0,0,0.06), 0px 14px 40px rgba(0,0,0,0.12)' } as object,
   // web desktop frame only (src/ui/frame.tsx)
-  page: '#ECE8E1',
-  device: '#1B1A17',
-  deviceEdge: '#3A3732',
+  page: '#E5E5EA',
+  device: '#0B0B0C',
+  deviceEdge: '#3A3A3C',
   // Share-card art is a chosen export style, so its dark variant stays dark in either app scheme.
   shareDarkBg: '#161513',
   shareDarkInk: '#F2EFEA',
   shareDarkGrey: '#A19B92',
   // ...and the light share art stays light.
   shareLightBg: '#FFFFFF',
-  shareLightInk: '#1B1A17',
-  shareLightGrey: '#6E6961',
+  shareLightInk: '#0B0B0C',
+  shareLightGrey: '#636366',
 };
 
 export type Palette = typeof light;
