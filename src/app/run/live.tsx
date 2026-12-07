@@ -558,7 +558,7 @@ function HoldButton({ onDone }: { onDone: () => void }) {
   const fill = useAnimatedStyle(() => reduced ? { opacity: progress.value * 0.7, width: '100%' } : { opacity: 1, width: `${progress.value * 100}%` });
   return (
     <Pressable onPressIn={start} onPressOut={cancel} accessibilityLabel="Hold to finish" accessibilityRole="button" style={styles.finishBtn}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.line2 }, fill]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.fill2 }, fill]} />
       <T style={styles.finishLabel}>Hold to finish</T>
     </Pressable>
   );
@@ -662,7 +662,7 @@ const useStyles = makeStyles((C) => ({
   controlRow: { flexDirection: 'row', alignItems: 'center' },
   resumeControl: { flex: 1, marginLeft: 10 },
   finishBtn: { width: 132, height: 68, borderRadius: 34, backgroundColor: C.fill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  finishLabel: { color: C.danger, fontSize: 15, lineHeight: 18, fontWeight: '800', textAlign: 'center', paddingHorizontal: 10 },
+  finishLabel: { color: C.accentInk, fontSize: 15, lineHeight: 18, fontWeight: '800', textAlign: 'center', paddingHorizontal: 10 },
   unlockBtn: { width: 220, height: 60, borderRadius: 30, backgroundColor: C.fill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   countText: { color: C.ink, fontSize: 180, lineHeight: 190, fontWeight: '800', letterSpacing: -7, fontVariant: ['tabular-nums'], textAlign: 'center' },
   dialogWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.scrim, alignItems: 'center', justifyContent: 'center', padding: 24, zIndex: 50 },
