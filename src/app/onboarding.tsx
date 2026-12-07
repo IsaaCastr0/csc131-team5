@@ -317,7 +317,10 @@ function FullSetup() {
         <View style={{ height: top + 42 }} />
       )}
 
-      <Animated.View style={[{ flex: 1 }, transition.style]}>
+      <Animated.View
+        pointerEvents={transition.transitioning ? 'none' : 'auto'}
+        style={[{ flex: 1 }, transition.style]}
+      >
         {contentFor(transition.shownStep)}
       </Animated.View>
     </View>
@@ -1061,7 +1064,10 @@ function QuickStart() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Animated.View style={[{ flex: 1 }, transition.style]}>
+      <Animated.View
+        pointerEvents={transition.transitioning ? 'none' : 'auto'}
+        style={[{ flex: 1 }, transition.style]}
+      >
         {transition.shownStep === 0 ? (
           <View
             style={{
