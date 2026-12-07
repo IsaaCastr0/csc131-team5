@@ -1,39 +1,137 @@
-import { Platform } from 'react-native';
+// The one place colors live. Every other file reads them through useColors()
+// or makeStyles() from ./appearance. Palette follows concepts/BRIEF.md:
+// warm paper, ink, warm greys, one sparing clay accent, calm green for "done".
 
-export const C = {
-  bg: '#F2F2F4',
+export type Scheme = 'light' | 'dark';
+
+const light = {
+  scheme: 'light' as Scheme,
+  // surfaces
+  bg: '#F7F4EF', // paper
   card: '#FFFFFF',
-  ink: '#0B0B0C',
-  ink2: '#3A3A3C',
-  grey: '#8E8E93',
-  grey2: '#AEAEB2',
-  line: '#E5E5EA',
-  fill: '#EDEDF0',
-  fill2: '#E2E2E6',
-  green: '#1FA45B',
-  greenBg: '#E3F6EA',
-  blue: '#0A84FF',
-  red: '#E5484D',
-  amber: '#F5A524',
-  // live run (dark)
-  night: '#000000',
-  night2: '#151517',
-  night3: '#232326',
-  nightGrey: '#8D8D93',
-  lime: '#3BE07B',
+  fill: '#EFEBE4', // chips, tracks, quiet buttons
+  fill2: '#E6E1D9', // pressed / selected quiet fill
+  line: '#E6E1D9', // hairlines
+  line2: '#D9D4CC', // outlines that must be seen (rating circles, inputs)
+  // text
+  ink: '#1B1A17',
+  ink2: '#4A463F',
+  grey: '#6E6961', // muted text: passes 4.5:1 on bg, card and fill
+  grey2: '#A9A39A', // never for text: disabled marks, inactive bars, dashes
+  onInk: '#F7F4EF', // text and icons on an ink-filled button
+  // the one accent (today, progress, the start dot). Small text uses accentInk.
+  accent: '#B8623F',
+  accentInk: '#9C4F2F',
+  accentBg: '#F4E9E2',
+  onAccent: '#FFFFFF', // icons only on accent; no body text on accent fills
+  // state
+  good: '#5E7D5A', // done, on target
+  goodInk: '#4C6A48',
+  goodBg: '#E8EEE5',
+  warn: '#87600F', // off pace, paused
+  danger: '#B4433A', // stop, discard
+  // map
+  mapBg: '#ECE8E1',
+  mapStreet: '#FAF8F4',
+  mapRoute: '#1B1A17',
+  mapPlanned: '#A9A39A',
+  // overlays and chrome
+  scrim: 'rgba(27,26,23,0.32)',
+  scrimStrong: 'rgba(247,244,239,0.94)', // full-screen countdown / lock
+  bar: 'rgba(247,244,239,0.86)', // floating tab bar and sheet glass
+  handle: 'rgba(27,26,23,0.18)',
+  blur: 'light' as Scheme, // expo-blur tint
+  statusBar: 'dark' as 'dark' | 'light', // expo-status-bar style
+  shadow: { boxShadow: '0px 1px 2px rgba(27,26,23,0.04), 0px 8px 24px rgba(27,26,23,0.05)' } as object,
+  shadowFloat: { boxShadow: '0px 2px 6px rgba(27,26,23,0.06), 0px 14px 40px rgba(27,26,23,0.12)' } as object,
+  // web desktop frame only (src/ui/frame.tsx)
+  page: '#ECE8E1',
+  device: '#1B1A17',
+  deviceEdge: '#3A3732',
 };
 
-export const R = { card: 28, tile: 24, pill: 999, sheet: 40 };
+export type Palette = typeof light;
 
-export const font = Platform.select({
-  web: { fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif' },
-  default: {},
-}) as object;
+const dark: Palette = {
+  scheme: 'dark',
+  bg: '#161513', // deep charcoal, not pure black
+  card: '#211F1C',
+  fill: '#2A2824',
+  fill2: '#34312C',
+  line: '#2E2B27',
+  line2: '#45413B',
+  ink: '#F2EFEA',
+  ink2: '#CDC8BF',
+  grey: '#A19B92',
+  grey2: '#6B665E',
+  onInk: '#161513',
+  accent: '#D27D57',
+  accentInk: '#DD8D69',
+  accentBg: '#3A2A22',
+  onAccent: '#161513',
+  good: '#8DAE88',
+  goodInk: '#8DAE88',
+  goodBg: '#253024',
+  warn: '#D7A94F',
+  danger: '#E5837A',
+  mapBg: '#1E1D1A',
+  mapStreet: '#2B2926',
+  mapRoute: '#F2EFEA',
+  mapPlanned: '#6B665E',
+  scrim: 'rgba(0,0,0,0.55)',
+  scrimStrong: 'rgba(22,21,19,0.94)',
+  bar: 'rgba(33,31,28,0.86)',
+  handle: 'rgba(242,239,234,0.22)',
+  blur: 'dark',
+  statusBar: 'light',
+  shadow: { boxShadow: '0px 0px 0px rgba(0,0,0,0)' } as object, // dark cards use a hairline, not a shadow
+  shadowFloat: { boxShadow: '0px 14px 40px rgba(0,0,0,0.5)' } as object,
+  page: '#0F0E0D',
+  device: '#000000',
+  deviceEdge: '#2E2B27',
+};
 
-export const shadow = {
-  boxShadow: '0px 1px 2px rgba(0,0,0,0.03), 0px 8px 24px rgba(0,0,0,0.045)',
-} as object;
+export const palettes: Record<Scheme, Palette> = { light, dark };
 
-export const shadowFloat = {
-  boxShadow: '0px 2px 6px rgba(0,0,0,0.06), 0px 14px 40px rgba(0,0,0,0.14)',
-} as object;
+export const R = { card: 20, tile: 16, pill: 999, sheet: 28 };
+
+// Text pairs that must pass WCAG AA. Checked by src/ui/theme.test.ts.
+// [foreground, background, minimum ratio]. 4.5 = body text, 3 = large text and UI marks.
+export const contrastPairs: [keyof Palette, keyof Palette, number][] = [
+  ['ink', 'bg', 4.5], ['ink', 'card', 4.5], ['ink', 'fill', 4.5],
+  ['ink2', 'bg', 4.5], ['ink2', 'card', 4.5], ['ink2', 'fill', 4.5],
+  ['grey', 'bg', 4.5], ['grey', 'card', 4.5], ['grey', 'fill', 4.5],
+  ['onInk', 'ink', 4.5],
+  ['accentInk', 'bg', 4.5], ['accentInk', 'card', 4.5], ['accentInk', 'accentBg', 4.5],
+  ['accent', 'bg', 3], ['accent', 'card', 3], ['onAccent', 'accent', 3],
+  ['goodInk', 'bg', 4.5], ['goodInk', 'card', 4.5], ['goodInk', 'goodBg', 4.5],
+  ['good', 'bg', 3], ['good', 'card', 3],
+  ['warn', 'bg', 4.5], ['warn', 'card', 4.5],
+  ['danger', 'bg', 4.5], ['danger', 'card', 4.5],
+  ['mapRoute', 'mapBg', 4.5], ['mapRoute', 'mapStreet', 3],
+];
+
+// Web needs an explicit font stack; native uses the system font.
+export const font = (process.env.EXPO_OS === 'web'
+  ? { fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif' }
+  : {}) as object;
+
+// The "lace" wordmark: system serif (New York on iOS).
+export const serif = (process.env.EXPO_OS === 'web'
+  ? { fontFamily: '"New York", ui-serif, Georgia, serif' }
+  : process.env.EXPO_OS === 'ios' ? { fontFamily: 'ui-serif' } : { fontFamily: 'serif' }) as object;
+
+// Large numbers: tabular so digits do not jump while they change.
+export const num = { fontVariant: ['tabular-nums'] } as object;
+
+/** @deprecated Old static palette. Being replaced by useColors(); delete when nothing imports it. */
+export const C = {
+  bg: '#F2F2F4', card: '#FFFFFF', ink: '#0B0B0C', ink2: '#3A3A3C', grey: '#8E8E93', grey2: '#AEAEB2',
+  line: '#E5E5EA', fill: '#EDEDF0', fill2: '#E2E2E6', green: '#1FA45B', greenBg: '#E3F6EA', blue: '#0A84FF',
+  red: '#E5484D', amber: '#F5A524', night: '#000000', night2: '#151517', night3: '#232326', nightGrey: '#8D8D93',
+  lime: '#3BE07B',
+};
+/** @deprecated use useColors().shadow */
+export const shadow = light.shadow;
+/** @deprecated use useColors().shadowFloat */
+export const shadowFloat = light.shadowFloat;
