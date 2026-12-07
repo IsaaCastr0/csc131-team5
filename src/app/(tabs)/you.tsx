@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { ReactNode, useRef, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { raceEstimates, records } from '@/core/coach';
 import { fmtMonthYear, fmtShortDate } from '@/core/dates';
@@ -279,7 +279,7 @@ function Hairline({ inset = 18 }: { inset?: number }) {
 const APressable = Animated.createAnimatedComponent(Pressable);
 
 function RowPress({ onPress, style, children, scale = 0.97, accessibilityLabel, accessibilityRole = 'button', accessibilityState }: { onPress: () => void; style?: StyleProp<ViewStyle>; children: ReactNode; scale?: number; accessibilityLabel?: string; accessibilityRole?: 'button' | 'switch'; accessibilityState?: { checked?: boolean } }) {
-  const s = useRef(new Animated.Value(1)).current;
+  const [s] = useState(() => new Animated.Value(1));
   const to = (v: number) => Animated.spring(s, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 40, bounciness: 6 }).start();
   return (
     <APressable
