@@ -7,6 +7,7 @@ import { fmtMonthYear, fmtShortDate } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtHours, fmtPace } from '@/core/format';
 import { useNow, useStore } from '@/state/store';
 import { RouteTrace } from '@/ui/charts';
+import { useAppearance } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { Button, Card, CardHeader, Dashed, IconName, Press, Row, T, tap } from '@/ui/kit';
 import { GoalSheet, Paywall } from '@/ui/sheets';
@@ -18,6 +19,7 @@ export default function You() {
   const now = useNow();
   const frame = useFrame();
   const sheet = useSheet();
+  const { mode, setMode } = useAppearance();
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [erase, setErase] = useState(false);
@@ -179,6 +181,17 @@ export default function You() {
     <Card style={{ padding: 18 }}>
       <CardHeader icon="settings" title="Settings" />
       <View style={{ marginTop: 6 }}>
+        <Row style={{ paddingVertical: 10, justifyContent: 'space-between' }}>
+          <T style={{ fontWeight: '600' }}>Appearance</T>
+          <Row style={{ backgroundColor: C.fill, borderRadius: 999, padding: 3 }}>
+            {(['system', 'light', 'dark'] as const).map((x) => (
+              <Press key={x} onPress={() => setMode(x)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: mode === x ? '#fff' : 'transparent' }}>
+                <T style={{ fontWeight: '700', fontSize: 14, color: mode === x ? C.ink : C.grey }}>{x === 'system' ? 'System' : x === 'light' ? 'Light' : 'Dark'}</T>
+              </Press>
+            ))}
+          </Row>
+        </Row>
+        <Dashed />
         <Row style={{ paddingVertical: 10, justifyContent: 'space-between' }}>
           <T style={{ fontWeight: '600' }}>Units</T>
           <Row style={{ backgroundColor: C.fill, borderRadius: 999, padding: 3 }}>
