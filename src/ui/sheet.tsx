@@ -82,9 +82,11 @@ export function SheetHost({ children }: { children: ReactNode }) {
 
   const closeRef = useRef(close);
   closeRef.current = close;
+  const reducedRef = useRef(reduced);
+  reducedRef.current = reduced;
   const pan = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => !reduced && g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+      onMoveShouldSetPanResponder: (_, g) => !reducedRef.current && g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
       onPanResponderGrant: () => {
         cancelAnimation(progress);
         cancelAnimation(drag);
