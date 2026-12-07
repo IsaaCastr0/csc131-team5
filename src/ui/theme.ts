@@ -32,6 +32,11 @@ const light = {
   goodBg: '#E8EEE5',
   warn: '#87600F', // off pace, paused
   danger: '#B4433A', // stop, discard
+  // classic Today screen: the blue ring on today's pill and the "Moved here" pill
+  today: '#0A84FF',
+  todayInk: '#0064D2',
+  todayBg: '#E6F1FF',
+  barIdle: '#D1D1D6', // classic bar chart: days that are not today
   // map
   mapBg: '#ECECEF',
   mapStreet: '#FFFFFF',
@@ -88,6 +93,10 @@ const dark: Palette = {
   goodBg: '#253024',
   warn: '#D7A94F',
   danger: '#E5837A',
+  today: '#0A84FF',
+  todayInk: '#6CB4FF',
+  todayBg: '#16283D',
+  barIdle: '#5A554E',
   mapBg: '#1E1D1A',
   mapStreet: '#2B2926',
   mapRoute: '#F2EFEA',
@@ -117,7 +126,8 @@ const dark: Palette = {
 
 export const palettes: Record<Scheme, Palette> = { light, dark };
 
-export const R = { card: 20, tile: 16, pill: 999, sheet: 28 };
+// cardLg / tileLg are the classic Today screen's rounder cards; other screens use card / tile.
+export const R = { card: 20, tile: 16, pill: 999, sheet: 28, cardLg: 28, tileLg: 24 };
 
 // Text pairs that must pass WCAG AA. Checked by src/ui/theme.test.ts.
 // [foreground, background, minimum ratio]. 4.5 = body text, 3 = large text and UI marks.
@@ -132,6 +142,7 @@ export const contrastPairs: [keyof Palette, keyof Palette, number][] = [
   ['goodInk', 'bg', 4.5], ['goodInk', 'card', 4.5], ['goodInk', 'goodBg', 4.5],
   ['good', 'bg', 3], ['good', 'card', 3],
   ['warn', 'bg', 4.5], ['warn', 'card', 4.5],
+  ['todayInk', 'todayBg', 4.5], ['today', 'card', 3], ['today', 'fill', 3],
   ['danger', 'bg', 4.5], ['danger', 'card', 4.5], ['onInk', 'danger', 4.5],
   ['mapRoute', 'mapBg', 4.5], ['mapRoute', 'mapStreet', 3],
   ['shareDarkInk', 'shareDarkBg', 4.5], ['shareDarkGrey', 'shareDarkBg', 4.5],

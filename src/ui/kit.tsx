@@ -75,11 +75,11 @@ export function Chip({ icon, label, style, dark }: { icon?: IconName; label: str
   );
 }
 
-export function StatusPill({ label, tone = 'green', icon = 'checkmark-circle' }: { label: string; tone?: 'green' | 'grey' | 'blue' | 'dark'; icon?: IconName }) {
+export function StatusPill({ label, tone = 'green', icon = 'checkmark-circle' }: { label: string; tone?: 'green' | 'grey' | 'blue' | 'today' | 'dark'; icon?: IconName }) {
   const C = useColors();
   const styles = useStyles();
-  const bg = tone === 'green' ? C.goodBg : tone === 'blue' ? C.accentBg : tone === 'dark' ? C.ink : C.fill;
-  const fg = tone === 'green' ? C.goodInk : tone === 'blue' ? C.accentInk : tone === 'dark' ? C.onInk : C.grey;
+  const bg = tone === 'green' ? C.goodBg : tone === 'today' ? C.todayBg : tone === 'blue' ? C.accentBg : tone === 'dark' ? C.ink : C.fill;
+  const fg = tone === 'green' ? C.goodInk : tone === 'today' ? C.todayInk : tone === 'blue' ? C.accentInk : tone === 'dark' ? C.onInk : C.grey;
   return (
     <View style={[styles.status, { backgroundColor: bg }]}>
       <Ionicons name={icon} size={15} color={fg} />

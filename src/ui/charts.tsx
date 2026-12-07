@@ -58,7 +58,7 @@ function smooth(pts: [number, number][]): string {
 }
 
 /** A quiet area trend: thin ink line, a whisper of fill, and accent only on the latest point. */
-export function AreaChart({ values, height = 84, dots = false, labels, style }: { values: number[]; height?: number; dots?: boolean; labels?: string[]; style?: StyleProp<ViewStyle> }) {
+export function AreaChart({ values, height = 84, dots = false, labels, style, classic }: { values: number[]; height?: number; dots?: boolean; labels?: string[]; style?: StyleProp<ViewStyle>; /** the grey hill of the classic Today card: bleeds to the card edges */ classic?: boolean }) {
   const C = useColors();
   const [w, onLayout] = useWidth();
   const gradientId = `area-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -66,11 +66,11 @@ export function AreaChart({ values, height = 84, dots = false, labels, style }: 
 
   const labelH = labels ? 17 : 0;
   const top = 8;
-  const base = height - labelH - 4;
+  const base = height - labelH - (classic ? 0 : 4);
   const plot = Math.max(1, base - top);
   const [min, domainMax] = areaDomain(values);
   const span = domainMax - min || 1;
-  const pad = dots ? 12 : 1;
+  const pad = dots ? 12 : classic ? 0 : 1;
   const pts: [number, number][] = values.map((v, i) => [
     pad + (i / Math.max(1, values.length - 1)) * (w - pad * 2),
     top + (1 - (v - min) / span) * plot,
@@ -83,14 +83,14 @@ export function AreaChart({ values, height = 84, dots = false, labels, style }: 
         <Svg width={w} height={height}>
           <Defs>
             <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={C.ink} stopOpacity="0.1" />
-              <Stop offset="1" stopColor={C.ink} stopOpacity="0.015" />
+              <Stop offset="0" stopColor={classic ? C.quiet : C.ink} stopOpacity={classic ? 0.85 : 0.1} />
+              <Stop offset="1" stopColor={classic ? C.grey2 : C.ink} stopOpacity={classic ? 0.45 : 0.015} />
             </LinearGradient>
           </Defs>
           {pts.length > 1 ? (
             <>
               <Path d={`${line} L${pts[pts.length - 1][0]},${base} L${pts[0][0]},${base} Z`} fill={`url(#${gradientId})`} />
-              <Path d={line} stroke={C.ink2} strokeWidth={1.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d={line} stroke={C.ink2} strokeWidth={classic ? 2.2 : 1.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </>
           ) : (
             <Circle cx={pts[0][0]} cy={pts[0][1]} r={3} fill={C.accent} />
@@ -121,7 +121,7 @@ export function AreaChart({ values, height = 84, dots = false, labels, style }: 
 }
 
 /** Slim bars on an empty baseline; clay marks only the highlighted value. */
-export function Bars({ values, labels, highlight, height = 96, fmt = (v: number) => String(v), style, compact }: { values: number[]; labels: string[]; highlight?: number; height?: number; fmt?: (v: number) => string; style?: StyleProp<ViewStyle>; compact?: boolean }) {
+export function Bars({ values, labels, highlight, height = 96, fmt = (v: number) => String(v), style, compact, classic }: { values: number[]; labels: string[]; highlight?: number; height?: number; fmt?: (v: number) => string; style?: StyleProp<ViewStyle>; compact?: boolean; /** full-width rounded bars, today in ink (classic Today card) */ classic?: boolean }) {
   const C = useColors();
   const [w, onLayout] = useWidth();
   if (!values.length) return <View style={style} onLayout={onLayout} />;
@@ -129,7 +129,7 @@ export function Bars({ values, labels, highlight, height = 96, fmt = (v: number)
   const max = Math.max(...values, 0.0001);
   const gap = compact ? 5 : 8;
   const slot = Math.max(1, (w - gap * (values.length - 1)) / values.length);
-  const bw = Math.min(slot, compact ? 14 : 24);
+  const bw = classic ? slot : Math.min(slot, compact ? 14 : 24);
   const labelH = 16;
   const valH = compact ? 14 : 16;
   const plot = Math.max(1, height - labelH - valH - 2);
@@ -141,15 +141,15 @@ export function Bars({ values, labels, highlight, height = 96, fmt = (v: number)
         <Svg width={w} height={height}>
           {values.map((v, i) => {
             const isH = i === highlight;
-            const bh = v > 0 ? Math.max(3.5, (v / max) * plot) : 0;
+            const bh = v > 0 ? Math.max(classic ? (isH ? 5 : 8) : 3.5, (v / max) * plot) : 0;
             const x = i * (slot + gap) + (slot - bw) / 2;
             const y = baseY - bh;
             return (
               <G key={i}>
                 {v > 0 ? (
-                  <Rect x={x} y={y} width={bw} height={bh} rx={Math.min(5, bw / 2)} fill={isH ? C.accent : C.quiet} />
+                  <Rect x={x} y={y} width={bw} height={bh} rx={classic ? (compact ? 4 : 6) : Math.min(5, bw / 2)} fill={classic ? (isH ? C.ink : C.barIdle) : isH ? C.accent : C.quiet} />
                 ) : (
-                  <Line x1={x + 1} x2={x + bw - 1} y1={baseY - 0.5} y2={baseY - 0.5} stroke={C.line2} strokeWidth={1} strokeLinecap="round" opacity={0.8} />
+                  <Line x1={x + 1} x2={x + bw - 1} y1={baseY - 0.5} y2={baseY - 0.5} stroke={classic ? C.fill2 : C.line2} strokeWidth={classic ? 2 : 1} strokeLinecap="round" opacity={classic ? 1 : 0.8} />
                 )}
                 {v > 0 && (
                   <SvgText
@@ -157,8 +157,8 @@ export function Bars({ values, labels, highlight, height = 96, fmt = (v: number)
                     x={x + bw / 2}
                     y={y - 4}
                     fontSize={compact ? 9.5 : 10.5}
-                    fontWeight={isH ? '700' : '500'}
-                    fill={isH ? C.accentInk : C.grey}
+                    fontWeight={classic || isH ? '700' : '500'}
+                    fill={classic ? C.ink2 : isH ? C.accentInk : C.grey}
                     textAnchor="middle"
                     fontFeatureSettings={TABULAR}>
                     {fmt(v)}
@@ -177,14 +177,14 @@ export function Bars({ values, labels, highlight, height = 96, fmt = (v: number)
 }
 
 /** 30 days as 3 rows of 10 pills: ink = ran, quiet fill = rest, dashed = missed, accent ring = today. */
-export function PillGrid({ cells, animate }: { cells: GridCell[]; animate?: boolean }) {
+export function PillGrid({ cells, animate, classic }: { cells: GridCell[]; animate?: boolean; /** taller pills with the blue today ring (classic Today card) */ classic?: boolean }) {
   const rows = [cells.slice(0, 10), cells.slice(10, 20), cells.slice(20, 30)];
   return (
     <View style={{ gap: 7 }}>
       {rows.map((row, r) => (
         <View key={r} style={{ flexDirection: 'row', gap: 6 }}>
           {row.map((c, i) => (
-            <Pill key={c.key} cell={c} index={r * 10 + i} animate={animate} />
+            <Pill key={c.key} cell={c} index={r * 10 + i} animate={animate} classic={classic} />
           ))}
         </View>
       ))}
@@ -192,7 +192,7 @@ export function PillGrid({ cells, animate }: { cells: GridCell[]; animate?: bool
   );
 }
 
-function Pill({ cell, index, animate }: { cell: GridCell; index: number; animate?: boolean }) {
+function Pill({ cell, index, animate, classic }: { cell: GridCell; index: number; animate?: boolean; classic?: boolean }) {
   const C = useColors();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(animate && !reduceMotion ? 0 : 1);
@@ -214,12 +214,12 @@ function Pill({ cell, index, animate }: { cell: GridCell; index: number; animate
       style={[
         {
           flex: 1,
-          height: 19,
-          borderRadius: 10,
+          height: classic ? 21 : 19,
+          borderRadius: classic ? 11 : 10,
           backgroundColor: cell.state === 'run' ? C.ink : cell.state === 'missed' ? 'transparent' : C.fill,
-          borderWidth: cell.today ? 1.8 : cell.state === 'run' ? 0 : 1,
+          borderWidth: classic ? (cell.today ? 2.5 : cell.state === 'missed' ? 1.4 : cell.state === 'rest' ? 1 : 0) : cell.today ? 1.8 : cell.state === 'run' ? 0 : 1,
           borderStyle: cell.state === 'missed' && !cell.today ? 'dashed' : 'solid',
-          borderColor: cell.today ? C.accent : cell.state === 'rest' ? C.quiet : C.grey2,
+          borderColor: classic ? (cell.today ? C.today : cell.state === 'missed' ? C.grey2 : C.line2) : cell.today ? C.accent : cell.state === 'rest' ? C.quiet : C.grey2,
         },
         fade,
       ]}
@@ -320,11 +320,20 @@ function streetGrid(w: number, h: number, C: Palette) {
   );
 }
 
-export function ProgressDots({ value, start, goal }: { value: number; start: number; goal: number }) {
+export function ProgressDots({ value, start, goal, classic }: { value: number; start: number; goal: number; /** ink line, ring knob and a green goal dot (classic Today card) */ classic?: boolean }) {
   const C = useColors();
   // A dashed track with a dot showing where you are between where you started and your goal.
   const span = start - goal || 1;
   const p = Math.min(1, Math.max(0, (start - value) / span));
+  if (classic)
+    return (
+      <View style={{ height: 18, justifyContent: 'center' }}>
+        <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: C.line2 }} />
+        <View style={{ position: 'absolute', left: 0, width: `${p * 100}%`, height: 3, borderRadius: 2, backgroundColor: C.ink }} />
+        <View style={{ position: 'absolute', left: `${p * 100}%`, marginLeft: -7, width: 14, height: 14, borderRadius: 7, backgroundColor: C.card, borderWidth: 3, borderColor: C.ink }} />
+        <View style={{ position: 'absolute', right: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: C.good }} />
+      </View>
+    );
   return (
     <View style={{ height: 18, justifyContent: 'center' }}>
       <View style={{ borderTopWidth: 1, borderStyle: 'dashed', borderColor: C.line2 }} />
