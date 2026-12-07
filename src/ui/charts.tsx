@@ -212,9 +212,9 @@ function Pill({ cell, index, animate }: { cell: GridCell; index: number; animate
           height: 19,
           borderRadius: 10,
           backgroundColor: cell.state === 'run' ? C.ink : cell.state === 'missed' ? 'transparent' : C.fill,
-          borderWidth: cell.today ? 1.8 : cell.state === 'missed' ? 1 : 0,
+          borderWidth: cell.today ? 1.8 : cell.state === 'run' ? 0 : 1,
           borderStyle: cell.state === 'missed' && !cell.today ? 'dashed' : 'solid',
-          borderColor: cell.today ? C.accent : C.grey2,
+          borderColor: cell.today ? C.accent : cell.state === 'rest' ? C.quiet : C.grey2,
         },
         fade,
       ]}
