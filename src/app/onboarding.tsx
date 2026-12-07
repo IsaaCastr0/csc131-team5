@@ -1,16 +1,30 @@
- import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Alert,
-  Animated,
+  Keyboard,
   Platform,
+  Pressable,
   ScrollView,
   TextInput,
   View,
+  type TextStyle,
 } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { OnboardingAnswers, reduce } from '@/core/coach';
-import { WEEKDAY_SHORT, WEEKDAY_LONG, weekday, dayKey } from '@/core/dates';
+import {
+  dayKey,
+  MON_FIRST,
+  WEEKDAY_LONG,
+  WEEKDAY_SHORT,
+  weekday,
+} from '@/core/dates';
 import { demoState } from '@/core/demo';
 import { buildPlan, GOAL_INFO } from '@/core/planner';
 import { defaultGoal5k, fiveKFromAnswers } from '@/core/paces';
@@ -19,6 +33,7 @@ import type {
   Goal,
   NonstopMinutes,
   Profile,
+  SessionType,
   Units,
 } from '@/core/types';
 import { emptyState } from '@/core/types';
@@ -26,40 +41,44 @@ import { lab } from '@/state/lab';
 import { useStore } from '@/state/store';
 import { useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
-import {
-  Button,
-  Card,
-  Chip,
-  Eyebrow,
-  IconName,
-  Press,
-  Row,
-  T,
-  tap,
-} from '@/ui/kit';
-import { DayPicker, stepsSummary } from '@/ui/sheets';
+import { Button, Eyebrow, T, tap } from '@/ui/kit';
+import { serif } from '@/ui/theme';
 
-const GOAL_ICONS: Record<Goal, IconName> = {
-  faster: 'flash',
-  longer: 'infinite',
-  consistent: 'leaf',
+const QUESTION_STEPS = 6;
+
+const GOAL_COPY: Record<Goal, string> = {
+  faster: 'Shorter, quicker efforts with plenty of easy running.',
+  longer: 'Build up to longer runs at a comfortable pace.',
+  consistent: 'Mostly easy running, with walking breaks if needed.',
 };
 
 const NONSTOP: [NonstopMinutes, string][] = [
-  [5, 'Under 5 min'],
-  [10, 'About 10 min'],
-  [20, 'About 20 min'],
-  [30, '30 min'],
-  [45, '45 min +'],
+  [5, 'Under 5 minutes'],
+  [10, 'About 10 minutes'],
+  [20, 'About 20 minutes'],
+  [30, 'About 30 minutes'],
+  [45, '45 minutes or more'],
 ];
 
 const EASY: [EasyMile, string][] = [
-  ['under8', 'Under 8 min'],
-  ['8to10', '8–10 min'],
-  ['10to12', '10–12 min'],
-  ['over12', '12 min +'],
+  ['under8', 'Under 8 minutes'],
+  ['8to10', '8 to 10 minutes'],
+  ['10to12', '10 to 12 minutes'],
+  ['over12', '12 minutes or more'],
   ['unsure', 'Not sure'],
 ];
+
+const PLAIN_SESSION_TITLE: Record<SessionType, string> = {
+  easy: 'Easy run',
+  recovery: 'Gentle run',
+  long: 'Long run',
+  strides: 'Easy run + quick bursts',
+  tempo: 'Steady strong run',
+  intervals: 'Fast repeats',
+  hills: 'Hill repeats',
+  runwalk: 'Run / walk',
+  benchmark: 'Timed run',
+};
 
 /** Version A is the full setup. Version B (onboarding test) is the quick start. */
 export default function Onboarding() {
@@ -80,25 +99,13 @@ function FullSetup() {
   const [nonstop, setNonstop] = useState<NonstopMinutes>(10);
   const [easy, setEasy] = useState<EasyMile>('unsure');
   const [units, setUnits] = useState<Units>('mi');
-
-  const fade = useRef(new Animated.Value(1)).current;
+  const transition = useStepTransition(step);
 
   const go = (n: number) => {
+    Keyboard.dismiss();
     if (n < step) lab.back();
     lab.screen(`A${n}`);
-    Animated.timing(fade, {
-      toValue: 0,
-      duration: 120,
-      useNativeDriver: Platform.OS !== 'web',
-    }).start(() => {
-      setStep(n);
-
-      Animated.timing(fade, {
-        toValue: 1,
-        duration: 220,
-        useNativeDriver: Platform.OS !== 'web',
-      }).start();
-    });
+    setStep(n);
   };
 
   const answers: OnboardingAnswers = {
@@ -134,8 +141,8 @@ function FullSetup() {
 
   const top = frame.insets.top + (frame.mode === 'web' ? 30 : 10);
 
-  const content = (() => {
-    switch (step) {
+  const contentFor = (shown: number) => {
+    switch (shown) {
       case 0:
         return <Welcome onStart={() => go(1)} onExplore={explore} />;
 
@@ -144,49 +151,41 @@ function FullSetup() {
           <Step
             title="What should we call you?"
             sub="Just a first name. No account, no email. Everything stays on this phone."
-            onNext={() => {
-              if (!name.trim()) {
-                Alert.alert(
-                  'Missing answer',
-                  'Please answer this question before continuing.'
-                );
-                return;
-              }
-
-              go(2);
-            }}
-            nextLabel="Continue"
+            onNext={() => go(2)}
           >
             <TextInput
               autoFocus
               value={name}
               onChangeText={setName}
-              placeholder="First name"
+              placeholder="Runner"
               placeholderTextColor={C.grey}
+              autoCapitalize="words"
+              autoCorrect={false}
               returnKeyType="next"
-              onSubmitEditing={() => {
-                if (!name.trim()) {
-                  Alert.alert(
-                    'Missing answer',
-                    'Please answer this question before continuing.'
-                  );
-                  return;
-                }
-
-                go(2);
-              }}
+              onSubmitEditing={() => go(2)}
+              selectionColor={C.accent}
               style={{
                 fontSize: 34,
                 fontWeight: '700',
                 color: C.ink,
-                paddingVertical: 14,
-                borderBottomWidth: 2,
-                borderColor: C.ink,
+                paddingVertical: 15,
+                borderBottomWidth: 1,
+                borderColor: C.line2,
                 ...(Platform.OS === 'web'
                   ? ({ outlineStyle: 'none' } as object)
                   : {}),
               }}
             />
+            <T
+              style={{
+                color: C.grey,
+                fontSize: 14,
+                lineHeight: 20,
+                marginTop: 12,
+              }}
+            >
+              Leave it blank and we will call you Runner.
+            </T>
           </Step>
         );
 
@@ -197,18 +196,17 @@ function FullSetup() {
             sub="Pick one. You can change it any time."
             onNext={() => go(3)}
           >
-            <View style={{ gap: 10 }}>
+            <ChoiceList>
               {(Object.keys(GOAL_INFO) as Goal[]).map((g) => (
-                <Option
+                <Choice
                   key={g}
                   on={goal === g}
                   onPress={() => setGoal(g)}
-                  icon={GOAL_ICONS[g]}
                   title={GOAL_INFO[g].title}
-                  sub={GOAL_INFO[g].blurb}
+                  sub={GOAL_COPY[g]}
                 />
               ))}
-            </View>
+            </ChoiceList>
           </Step>
         );
 
@@ -216,12 +214,11 @@ function FullSetup() {
         return (
           <Step
             title="Which days can you run?"
-            sub="Pick 2 to 5. Hard days never land back to back."
+            sub="Choose 2 to 5 days. Harder runs are spaced out when possible."
             onNext={() => go(4)}
             disabled={days.length < 2}
           >
-            <DayPicker days={days} onChange={setDays} dark />
-
+            <DayGrid days={days} onChange={setDays} />
             <T
               style={{
                 color: C.grey,
@@ -229,7 +226,9 @@ function FullSetup() {
                 textAlign: 'center',
               }}
             >
-              {days.length ? `${days.length} runs a week` : 'Tap the days'}
+              {days.length === 1
+                ? '1 day picked'
+                : `${days.length} days picked`}
             </T>
           </Step>
         );
@@ -237,137 +236,141 @@ function FullSetup() {
       case 4:
         return (
           <Step
-            title="Where are you starting?"
-            sub="Rough answers are fine. Your first runs fine-tune everything."
+            title="How long can you run without stopping?"
+            sub="A rough guess is fine. Your first runs will adjust the plan."
             onNext={() => go(5)}
           >
-            <T
-              style={{
-                color: C.ink2,
-                fontWeight: '600',
-                marginBottom: 10,
-              }}
-            >
-              How long can you run without stopping?
-            </T>
-
-            <Wrap>
-              {NONSTOP.map(([v, l]) => (
-                <Pill
+            <ChoiceList>
+              {NONSTOP.map(([v, label]) => (
+                <Choice
                   key={v}
                   on={nonstop === v}
-                  label={l}
+                  label={label}
                   onPress={() => setNonstop(v)}
                 />
               ))}
-            </Wrap>
+            </ChoiceList>
+          </Step>
+        );
 
-            <T
-              style={{
-                color: C.ink2,
-                fontWeight: '600',
-                marginTop: 22,
-                marginBottom: 10,
-              }}
-            >
-              How long does an easy mile take you?
-            </T>
-
-            <Wrap>
-              {EASY.map(([v, l]) => (
-                <Pill
+      case 5:
+        return (
+          <Step
+            title="How long does a relaxed mile take?"
+            sub="A mile is about 1.6 kilometers. Relaxed means you could still talk. Not sure is fine."
+            onNext={() => go(6)}
+          >
+            <ChoiceList>
+              {EASY.map(([v, label]) => (
+                <Choice
                   key={v}
                   on={easy === v}
-                  label={l}
+                  label={label}
                   onPress={() => setEasy(v)}
                 />
               ))}
-            </Wrap>
+            </ChoiceList>
+          </Step>
+        );
 
-            <T
-              style={{
-                color: C.ink2,
-                fontWeight: '600',
-                marginTop: 22,
-                marginBottom: 10,
-              }}
-            >
-              Units
-            </T>
-
-            <Wrap>
-              <Pill
+      case 6:
+        return (
+          <Step
+            title="How should we show distance?"
+            sub="Pick the unit you already think in. You can change it later."
+            onNext={() => go(7)}
+          >
+            <ChoiceList>
+              <Choice
                 on={units === 'mi'}
-                label="Miles"
+                title="Miles"
+                sub="Distances and minutes per mile."
                 onPress={() => setUnits('mi')}
               />
-
-              <Pill
+              <Choice
                 on={units === 'km'}
-                label="Kilometers"
+                title="Kilometers"
+                sub="Distances and minutes per kilometer."
                 onPress={() => setUnits('km')}
               />
-            </Wrap>
+            </ChoiceList>
           </Step>
         );
 
       default:
         return <Preview answers={answers} onStart={finish} />;
     }
-  })();
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      {step > 0 && (
-        <Row
-          style={{
-            paddingTop: top,
-            paddingHorizontal: 20,
-            gap: 12,
-          }}
-        >
-          <Press
-            onPress={() => go(step - 1)}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: C.card,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            accessibilityLabel="Back"
-          >
-            <Ionicons name="chevron-back" size={20} color={C.ink} />
-          </Press>
-
-          <Row style={{ flex: 1, gap: 6 }}>
-            {[1, 2, 3, 4, 5].map((i) => (
-              <View
-                key={i}
-                style={{
-                  flex: 1,
-                  height: 5,
-                  borderRadius: 3,
-                  backgroundColor: i <= step ? C.ink : C.fill2,
-                }}
-              />
-            ))}
-          </Row>
-        </Row>
+      {step > 0 ? (
+        <ProgressHeader
+          top={top}
+          step={step}
+          total={QUESTION_STEPS}
+          ready={step > QUESTION_STEPS}
+          onBack={() => go(step - 1)}
+        />
+      ) : (
+        <View style={{ height: top + 42 }} />
       )}
 
-      <Animated.View
-        style={{
-          flex: 1,
-          opacity: fade,
-          paddingTop: step === 0 ? top : 0,
-        }}
-      >
-        {content}
+      <Animated.View style={[{ flex: 1 }, transition.style]}>
+        {contentFor(transition.shownStep)}
       </Animated.View>
     </View>
   );
+}
+
+function useStepTransition(step: number) {
+  const reduceMotion = useReducedMotion();
+  const [shownStep, setShownStep] = useState(step);
+  const opacity = useSharedValue(1);
+  const shift = useSharedValue(0);
+
+  useEffect(() => {
+    if (step === shownStep) return;
+
+    const forward = step > shownStep;
+    const outMs = reduceMotion ? 70 : 110;
+    opacity.set(
+      withTiming(0, {
+        duration: outMs,
+        easing: Easing.out(Easing.cubic),
+      })
+    );
+
+    const id = setTimeout(() => {
+      shift.set(reduceMotion ? 0 : forward ? 12 : -12);
+      setShownStep(step);
+    }, outMs);
+
+    return () => clearTimeout(id);
+  }, [step, shownStep, reduceMotion, opacity, shift]);
+
+  useEffect(() => {
+    const inMs = reduceMotion ? 110 : 220;
+    opacity.set(
+      withTiming(1, {
+        duration: inMs,
+        easing: Easing.out(Easing.cubic),
+      })
+    );
+    shift.set(
+      withTiming(0, {
+        duration: reduceMotion ? 0 : inMs,
+        easing: Easing.out(Easing.cubic),
+      })
+    );
+  }, [shownStep, reduceMotion, opacity, shift]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.get(),
+    transform: [{ translateY: shift.get() }],
+  }));
+
+  return { shownStep, style };
 }
 
 function Welcome({
@@ -380,148 +383,167 @@ function Welcome({
   const frame = useFrame();
   const C = useColors();
 
-  const anim = useRef(
-    [...Array(30)].map(() => new Animated.Value(0))
-  ).current;
-
-  const pattern = useRef(
-    [...Array(30)].map((_, i) =>
-      i === 29
-        ? 2
-        : [0, 3, 5, 8, 10, 13, 15, 16, 19, 22, 24, 26, 27].includes(i)
-          ? 1
-          : 0
-    )
-  ).current;
-
-  useEffect(() => {
-    Animated.stagger(
-      28,
-      anim.map((a) =>
-        Animated.spring(a, {
-          toValue: 1,
-          useNativeDriver: Platform.OS !== 'web',
-          speed: 14,
-          bounciness: 10,
-        })
-      )
-    ).start();
-  }, []);
-
   return (
     <View
       style={{
         flex: 1,
-        paddingHorizontal: 24,
+        paddingHorizontal: 28,
         paddingBottom: frame.insets.bottom + 16,
         maxWidth: 560,
         width: '100%',
         alignSelf: 'center',
       }}
     >
-      <Row style={{ gap: 10, marginTop: 14 }}>
-        <View
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            backgroundColor: C.ink,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Ionicons name="pulse" size={19} color={C.onInk} />
-        </View>
+      <T
+        style={[
+          serif as TextStyle,
+          {
+            fontSize: 42,
+            lineHeight: 48,
+            letterSpacing: -1,
+            marginTop: 20,
+          },
+        ]}
+      >
+        lace
+      </T>
 
+      <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 34 }}>
         <T
           style={{
-            fontSize: 19,
+            fontSize: 48,
             fontWeight: '800',
-            letterSpacing: -0.5,
-          }}
-        >
-          Lace
-        </T>
-      </Row>
-
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Card style={{ padding: 18, marginBottom: 34 }}>
-          <Row
-            style={{
-              justifyContent: 'space-between',
-              marginBottom: 12,
-            }}
-          >
-            <T style={{ color: C.grey }}>Your next 30 days</T>
-            <T style={{ color: C.grey }}>goal 3/wk</T>
-          </Row>
-
-          <View style={{ gap: 7 }}>
-            {[0, 1, 2].map((r) => (
-              <Row key={r} style={{ gap: 6 }}>
-                {anim.slice(r * 10, r * 10 + 10).map((a, i) => {
-                  const k = pattern[r * 10 + i];
-
-                  return (
-                    <Animated.View
-                      key={i}
-                      style={{
-                        flex: 1,
-                        height: 21,
-                        borderRadius: 11,
-                        backgroundColor: k === 1 ? C.ink : C.fill,
-                        borderWidth: k === 2 ? 2.5 : k === 0 ? 1 : 0,
-                        borderColor: k === 2 ? C.accent : C.line,
-                        opacity: a,
-                        transform: [
-                          {
-                            scale: a.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: [0.4, 1],
-                            }),
-                          },
-                        ],
-                      }}
-                    />
-                  );
-                })}
-              </Row>
-            ))}
-          </View>
-        </Card>
-
-        <T
-          style={{
-            fontSize: 50,
-            fontWeight: '800',
-            letterSpacing: -2.2,
-            lineHeight: 52,
+            letterSpacing: -2.1,
+            lineHeight: 51,
           }}
         >
           Know what to run today.
         </T>
 
-        <T
-          style={{
-            color: C.ink2,
-            fontSize: 17,
-            lineHeight: 24,
-            marginTop: 14,
-          }}
-        >
-          A 6-week plan built around your week. Warm-ups included. It adapts
-          after every run, so you never start too hard and quit.
-        </T>
+        <View style={{ marginTop: 30, gap: 15 }}>
+          <QuietLine>A plan built around your week</QuietLine>
+          <QuietLine>Adapts after every run</QuietLine>
+          <QuietLine>Private, no feed</QuietLine>
+        </View>
       </View>
 
-      <View style={{ gap: 10 }}>
-        <Button label="Get started" onPress={onStart} />
+      <Button label="Continue" onPress={onStart} />
+      <Pressable
+        onPress={onExplore}
+        accessibilityRole="button"
+        accessibilityLabel="Skip setup with sample data"
+        hitSlop={10}
+        style={({ pressed }) => ({
+          alignSelf: 'center',
+          marginTop: 13,
+          paddingVertical: 6,
+          paddingHorizontal: 12,
+          opacity: pressed ? 0.55 : 1,
+        })}
+      >
+        <T style={{ color: C.grey, fontSize: 14, fontWeight: '600' }}>
+          Skip setup with sample data
+        </T>
+      </Pressable>
+    </View>
+  );
+}
 
-        <Button
-          kind="ghost"
-          label="Explore with sample data"
-          onPress={onExplore}
-        />
+function QuietLine({ children }: { children: ReactNode }) {
+  const C = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
+      <View
+        style={{
+          width: 6,
+          height: 6,
+          borderRadius: 3,
+          backgroundColor: C.accent,
+        }}
+      />
+      <T style={{ color: C.ink2, fontSize: 16, lineHeight: 22 }}>{children}</T>
+    </View>
+  );
+}
+
+function ProgressHeader({
+  top,
+  step,
+  total,
+  ready,
+  onBack,
+}: {
+  top: number;
+  step: number;
+  total: number;
+  ready?: boolean;
+  onBack: () => void;
+}) {
+  const C = useColors();
+  const reduceMotion = useReducedMotion();
+  const fill = useSharedValue((Math.min(step, total) / total) * 96);
+
+  useEffect(() => {
+    fill.set(
+      withTiming((Math.min(step, total) / total) * 96, {
+        duration: reduceMotion ? 0 : 160,
+        easing: Easing.out(Easing.cubic),
+      })
+    );
+  }, [step, total, reduceMotion, fill]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    width: fill.get(),
+  }));
+
+  return (
+    <View style={{ paddingTop: top, paddingHorizontal: 20 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Pressable
+          onPress={onBack}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={10}
+          style={({ pressed }) => ({
+            width: 72,
+            height: 42,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 2,
+            opacity: pressed ? 0.55 : 1,
+          })}
+        >
+          <Ionicons name="chevron-back" size={18} color={C.ink} />
+          <T style={{ fontSize: 15, fontWeight: '600' }}>Back</T>
+        </Pressable>
+
+        <View style={{ flex: 1, alignItems: 'center', gap: 5 }}>
+          <View
+            style={{
+              width: 96,
+              height: 3,
+              borderRadius: 2,
+              overflow: 'hidden',
+              backgroundColor: C.fill2,
+            }}
+          >
+            <Animated.View
+              style={[
+                {
+                  height: '100%',
+                  borderRadius: 2,
+                  backgroundColor: C.ink,
+                },
+                fillStyle,
+              ]}
+            />
+          </View>
+          <T style={{ color: C.grey, fontSize: 12, lineHeight: 15 }}>
+            {ready ? 'Ready' : `${step} of ${total}`}
+          </T>
+        </View>
+
+        <View style={{ width: 72 }} />
       </View>
     </View>
   );
@@ -537,7 +559,7 @@ function Step({
 }: {
   title: string;
   sub: string;
-  children: React.ReactNode;
+  children: ReactNode;
   onNext: () => void;
   nextLabel?: string;
   disabled?: boolean;
@@ -555,11 +577,14 @@ function Step({
       }}
     >
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{
-          padding: 24,
-          paddingTop: 30,
+          paddingHorizontal: 28,
+          paddingTop: 34,
+          paddingBottom: 26,
         }}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
         <T
           style={{
@@ -576,9 +601,9 @@ function Step({
           style={{
             color: C.grey,
             fontSize: 16,
-            lineHeight: 22,
-            marginTop: 8,
-            marginBottom: 26,
+            lineHeight: 23,
+            marginTop: 9,
+            marginBottom: 28,
           }}
         >
           {sub}
@@ -589,129 +614,170 @@ function Step({
 
       <View
         style={{
-          paddingHorizontal: 24,
+          paddingHorizontal: 28,
+          paddingTop: 8,
           paddingBottom: frame.insets.bottom + 16,
         }}
       >
-        <Button
-          label={nextLabel}
-          onPress={onNext}
-          disabled={disabled}
-        />
+        <Button label={nextLabel} onPress={onNext} disabled={disabled} />
       </View>
     </View>
   );
 }
 
-function Option({
+function ChoiceList({ children }: { children: ReactNode }) {
+  return <View style={{ gap: 10 }}>{children}</View>;
+}
+
+function Choice({
   on,
   onPress,
-  icon,
   title,
+  label,
   sub,
+  mark = true,
 }: {
-  on: boolean;
+  on?: boolean;
   onPress: () => void;
-  icon: IconName;
-  title: string;
-  sub: string;
+  title?: string;
+  label?: string;
+  sub?: string;
+  mark?: boolean;
 }) {
   const C = useColors();
+  const text = title ?? label ?? '';
+
   return (
-    <Press
-      onPress={onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 14,
-        padding: 16,
-        borderRadius: 24,
-        backgroundColor: C.card,
-        borderWidth: 2.5,
-        borderColor: on ? C.ink : 'transparent',
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
       }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!on }}
+      accessibilityLabel={text}
+      style={({ pressed }) => [
+        {
+          minHeight: sub ? 76 : 61,
+          borderRadius: 18,
+          backgroundColor: on ? C.fill : C.card,
+          borderWidth: 1,
+          borderColor: on ? C.ink : C.line,
+          paddingHorizontal: 16,
+          paddingVertical: 13,
+          flexDirection: 'row' as const,
+          alignItems: 'center' as const,
+          gap: 14,
+        },
+        pressed ? { opacity: 0.82 } : null,
+      ]}
     >
-      <View
-        style={{
-          width: 46,
-          height: 46,
-          borderRadius: 15,
-          backgroundColor: on ? C.ink : C.fill,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Ionicons
-          name={icon}
-          size={22}
-          color={on ? C.onInk : C.ink}
-        />
-      </View>
-
-      <View style={{ flex: 1 }}>
-        <T style={{ fontSize: 17, fontWeight: '700' }}>
-          {title}
-        </T>
-
-        <T
+      {mark && (
+        <View
           style={{
-            color: C.grey,
-            marginTop: 2,
-            fontSize: 14,
-            lineHeight: 19,
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            borderWidth: 1.5,
+            borderColor: on ? C.accent : C.grey,
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          {sub}
+          {on && (
+            <View
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: C.accent,
+              }}
+            />
+          )}
+        </View>
+      )}
+
+      <View style={{ flex: 1 }}>
+        <T style={{ fontSize: 17, fontWeight: '700', lineHeight: 22 }}>
+          {text}
         </T>
+        {sub ? (
+          <T
+            style={{
+              color: C.grey,
+              marginTop: 2,
+              fontSize: 14,
+              lineHeight: 19,
+            }}
+          >
+            {sub}
+          </T>
+        ) : null}
       </View>
-    </Press>
+    </Pressable>
   );
 }
 
-function Wrap({ children }: { children: React.ReactNode }) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 8,
-      }}
-    >
-      {children}
-    </View>
-  );
-}
-
-function Pill({
-  on,
-  label,
-  onPress,
+function DayGrid({
+  days,
+  onChange,
 }: {
-  on: boolean;
-  label: string;
-  onPress: () => void;
+  days: number[];
+  onChange: (days: number[]) => void;
 }) {
   const C = useColors();
+
   return (
-    <Press
-      onPress={onPress}
-      style={{
-        height: 44,
-        paddingHorizontal: 18,
-        borderRadius: 22,
-        justifyContent: 'center',
-        backgroundColor: on ? C.ink : C.card,
-      }}
-    >
-      <T
-        style={{
-          fontWeight: '600',
-          color: on ? C.onInk : C.ink2,
-        }}
-      >
-        {label}
-      </T>
-    </Press>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      {MON_FIRST.map((d) => {
+        const on = days.includes(d);
+        return (
+          <Pressable
+            key={d}
+            onPress={() => {
+              tap();
+              onChange(
+                on
+                  ? days.filter((x) => x !== d)
+                  : days.length >= 5
+                    ? days
+                    : [...days, d].sort((a, b) => a - b)
+              );
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={WEEKDAY_LONG[d]}
+            style={({ pressed }) => [
+              {
+                width: d === 0 ? '100%' : '48%',
+                minHeight: 55,
+                borderRadius: 16,
+                backgroundColor: on ? C.fill : C.card,
+                borderWidth: 1,
+                borderColor: on ? C.ink : C.line,
+                paddingHorizontal: 14,
+                flexDirection: 'row' as const,
+                alignItems: 'center' as const,
+                justifyContent: 'space-between' as const,
+              },
+              pressed ? { opacity: 0.82 } : null,
+            ]}
+          >
+            <T style={{ fontSize: 16, fontWeight: '700' }}>{WEEKDAY_LONG[d]}</T>
+            {on && (
+              <View
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: C.accent,
+                }}
+              />
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -726,10 +792,7 @@ function Preview({
   const C = useColors();
   const now = Date.now();
 
-  const base = fiveKFromAnswers(
-    answers.easyMile,
-    answers.nonstopMin
-  );
+  const base = fiveKFromAnswers(answers.easyMile, answers.nonstopMin);
 
   const profile: Profile = {
     ...answers,
@@ -744,11 +807,7 @@ function Preview({
   };
 
   const plan = buildPlan(profile, dayKey(now), base);
-
-  const firstWeek = plan.sessions.slice(
-    0,
-    answers.runDays.length
-  );
+  const firstWeek = plan.sessions.slice(0, answers.runDays.length);
 
   return (
     <View
@@ -760,12 +819,15 @@ function Preview({
       }}
     >
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{
-          padding: 24,
-          paddingTop: 30,
+          paddingHorizontal: 28,
+          paddingTop: 34,
+          paddingBottom: 26,
         }}
+        showsVerticalScrollIndicator={false}
       >
-        <Eyebrow>{GOAL_INFO[answers.goal].block}</Eyebrow>
+        <Eyebrow>{`${GOAL_INFO[answers.goal].title} · 6 weeks`}</Eyebrow>
 
         <T
           style={{
@@ -773,76 +835,92 @@ function Preview({
             fontWeight: '800',
             letterSpacing: -1.3,
             lineHeight: 38,
-            marginTop: 8,
+            marginTop: 9,
           }}
         >
-          {`Here's your first week, ${answers.name}.`}
+          {`Your first week, ${answers.name}.`}
         </T>
 
         <T
           style={{
             color: C.grey,
             fontSize: 16,
-            lineHeight: 22,
-            marginTop: 8,
-            marginBottom: 20,
+            lineHeight: 23,
+            marginTop: 9,
+            marginBottom: 24,
           }}
         >
-          6 weeks. Week 4 is lighter so you absorb the work. The last run is a
-          benchmark so you can see how far you've come.
+          Week 4 is lighter so your body can recover. Week 6 ends with a timed
+          run so you can see your progress.
         </T>
 
-        <View style={{ gap: 10 }}>
+        <View style={{ borderTopWidth: 1, borderColor: C.line }}>
           {firstWeek.map((s) => (
-            <Card key={s.id} style={{ padding: 16 }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T style={{ color: C.grey, fontWeight: '600' }}>
-                  {WEEKDAY_SHORT[weekday(s.date)]}
-                </T>
+            <View
+              key={s.id}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 14,
+                paddingVertical: 15,
+                borderBottomWidth: 1,
+                borderColor: C.line,
+              }}
+            >
+              <T
+                style={{
+                  width: 42,
+                  color: C.grey,
+                  fontWeight: '600',
+                }}
+              >
+                {WEEKDAY_SHORT[weekday(s.date)]}
+              </T>
 
-                <T style={{ color: C.grey }}>
-                  {`~${s.estMinutes} min`}
+              <View style={{ flex: 1 }}>
+                <T
+                  style={{
+                    fontSize: 18,
+                    fontWeight: '700',
+                    letterSpacing: -0.3,
+                  }}
+                >
+                  {PLAIN_SESSION_TITLE[s.type]}
                 </T>
-              </Row>
+              </View>
 
               <T
                 style={{
-                  fontSize: 20,
-                  fontWeight: '800',
-                  letterSpacing: -0.5,
-                  marginTop: 4,
+                  color: C.grey,
+                  fontVariant: ['tabular-nums'],
                 }}
               >
-                {s.title}
+                {`~${s.estMinutes} min`}
               </T>
-
-              <Row style={{ gap: 8, marginTop: 10 }}>
-                <Chip
-                  icon="layers"
-                  label={stepsSummary(s.steps, answers.units)}
-                />
-
-                <Chip
-                  icon="body"
-                  label="Warm-up included"
-                />
-              </Row>
-            </Card>
+            </View>
           ))}
         </View>
+
+        <T
+          style={{
+            color: C.grey,
+            fontSize: 14,
+            lineHeight: 20,
+            marginTop: 16,
+          }}
+        >
+          A warm-up is included in every run.
+        </T>
       </ScrollView>
 
       <View
         style={{
-          paddingHorizontal: 24,
+          paddingHorizontal: 28,
+          paddingTop: 8,
           paddingBottom: frame.insets.bottom + 16,
         }}
       >
-        <Button
-          label="Start my plan"
-          icon="play"
-          onPress={onStart}
-        />
+        <Button label="Start my plan" onPress={onStart} />
       </View>
     </View>
   );
@@ -873,6 +951,8 @@ function QuickStart() {
   const frame = useFrame();
   const C = useColors();
   const [goal, setGoal] = useState<Goal | null>(null);
+  const step = goal === null ? 0 : 1;
+  const transition = useStepTransition(step);
   const top = frame.insets.top + (frame.mode === 'web' ? 30 : 10);
   const days = daysFromToday(Date.now());
 
@@ -899,7 +979,11 @@ function QuickStart() {
     tap('success');
     // Today sits underneath, so closing the run screen lands somewhere useful.
     router.replace('/');
-    router.push(todays ? { pathname: '/run/live', params: { sessionId: todays.id } } : '/run/live');
+    router.push(
+      todays
+        ? { pathname: '/run/live', params: { sessionId: todays.id } }
+        : '/run/live'
+    );
   };
 
   const explore = () => {
@@ -911,54 +995,192 @@ function QuickStart() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ flex: 1, paddingTop: top, paddingHorizontal: 24, paddingBottom: frame.insets.bottom + 16, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
-        {goal === null ? (
-          <>
-            <Row style={{ gap: 10, marginTop: 14 }}>
-              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="pulse" size={19} color={C.onInk} />
-              </View>
-              <T style={{ fontSize: 19, fontWeight: '800', letterSpacing: -0.5 }}>Lace</T>
-            </Row>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 28 }} showsVerticalScrollIndicator={false}>
-              <T style={{ fontSize: 40, fontWeight: '800', letterSpacing: -1.6, lineHeight: 43 }}>Know what to run today.</T>
-              <T style={{ color: C.ink2, fontSize: 17, lineHeight: 24, marginTop: 10, marginBottom: 22 }}>Pick a goal. Your first run is ready in two taps. No account.</T>
-              <View style={{ gap: 10 }}>
-                {(Object.keys(GOAL_INFO) as Goal[]).map((g) => (
-                  <Option key={g} on={false} onPress={() => pickGoal(g)} icon={GOAL_ICONS[g]} title={GOAL_INFO[g].title} sub={GOAL_INFO[g].blurb} />
-                ))}
-              </View>
-            </ScrollView>
-            <Button kind="ghost" label="Explore with sample data" onPress={explore} />
-          </>
-        ) : (
-          <>
-            <Press
-              onPress={() => {
-                lab.back();
-                setGoal(null);
-              }}
-              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}
-              accessibilityLabel="Back"
+      <Animated.View style={[{ flex: 1 }, transition.style]}>
+        {transition.shownStep === 0 ? (
+          <View
+            style={{
+              flex: 1,
+              paddingTop: top,
+              paddingHorizontal: 28,
+              paddingBottom: frame.insets.bottom + 16,
+              maxWidth: 560,
+              width: '100%',
+              alignSelf: 'center',
+            }}
+          >
+            <T
+              style={[
+                serif as TextStyle,
+                {
+                  fontSize: 42,
+                  lineHeight: 48,
+                  letterSpacing: -1,
+                  marginTop: 20,
+                },
+              ]}
             >
-              <Ionicons name="chevron-back" size={20} color={C.ink} />
-            </Press>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 24 }} showsVerticalScrollIndicator={false}>
-              <T style={{ fontSize: 34, fontWeight: '800', letterSpacing: -1.3, lineHeight: 38 }}>How long can you run without stopping?</T>
-              <T style={{ color: C.grey, fontSize: 16, lineHeight: 22, marginTop: 8, marginBottom: 22 }}>Rough is fine. Tap one and today's run opens.</T>
-              <View style={{ gap: 10 }}>
-                {NONSTOP.map(([v, l]) => (
-                  <Press key={v} onPress={() => start(v)} style={{ height: 56, borderRadius: 18, backgroundColor: C.card, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} accessibilityLabel={l}>
-                    <T style={{ fontSize: 17, fontWeight: '700' }}>{l}</T>
-                    <Ionicons name="chevron-forward" size={18} color={C.grey2} />
-                  </Press>
+              lace
+            </T>
+
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{
+                flexGrow: 1,
+                justifyContent: 'center',
+                paddingVertical: 24,
+              }}
+              showsVerticalScrollIndicator={false}
+            >
+              <T
+                style={{
+                  fontSize: 36,
+                  fontWeight: '800',
+                  letterSpacing: -1.5,
+                  lineHeight: 40,
+                }}
+              >
+                What do you want from running?
+              </T>
+              <T
+                style={{
+                  color: C.grey,
+                  fontSize: 16,
+                  lineHeight: 23,
+                  marginTop: 9,
+                  marginBottom: 26,
+                }}
+              >
+                Pick one. Your first run is ready in two taps. No account.
+              </T>
+
+              <ChoiceList>
+                {(Object.keys(GOAL_INFO) as Goal[]).map((g) => (
+                  <Choice
+                    key={g}
+                    mark={false}
+                    onPress={() => pickGoal(g)}
+                    title={GOAL_INFO[g].title}
+                    sub={GOAL_COPY[g]}
+                  />
                 ))}
-              </View>
-              <T style={{ color: C.grey, marginTop: 18, lineHeight: 20 }}>{`3 runs a week: ${days.map((d) => WEEKDAY_LONG[d]).join(', ')}. Change days, units or your name any time.`}</T>
+              </ChoiceList>
             </ScrollView>
-          </>
+
+            <Pressable
+              onPress={explore}
+              accessibilityRole="button"
+              accessibilityLabel="Skip setup with sample data"
+              hitSlop={10}
+              style={({ pressed }) => ({
+                alignSelf: 'center',
+                paddingVertical: 6,
+                paddingHorizontal: 12,
+                opacity: pressed ? 0.55 : 1,
+              })}
+            >
+              <T style={{ color: C.grey, fontSize: 14, fontWeight: '600' }}>
+                Skip setup with sample data
+              </T>
+            </Pressable>
+          </View>
+        ) : (
+          <View
+            style={{
+              flex: 1,
+              paddingTop: top,
+              paddingHorizontal: 28,
+              paddingBottom: frame.insets.bottom + 16,
+              maxWidth: 560,
+              width: '100%',
+              alignSelf: 'center',
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Pressable
+                onPress={() => {
+                  lab.back();
+                  setGoal(null);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                hitSlop={10}
+                style={({ pressed }) => ({
+                  width: 72,
+                  height: 42,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 2,
+                  marginLeft: -8,
+                  opacity: pressed ? 0.55 : 1,
+                })}
+              >
+                <Ionicons name="chevron-back" size={18} color={C.ink} />
+                <T style={{ fontSize: 15, fontWeight: '600' }}>Back</T>
+              </Pressable>
+              <View style={{ flex: 1, alignItems: 'center' }}>
+                <T style={{ color: C.grey, fontSize: 12, lineHeight: 15 }}>
+                  2 of 2
+                </T>
+              </View>
+              <View style={{ width: 64 }} />
+            </View>
+
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{
+                flexGrow: 1,
+                justifyContent: 'center',
+                paddingVertical: 22,
+              }}
+              showsVerticalScrollIndicator={false}
+            >
+              <T
+                style={{
+                  fontSize: 34,
+                  fontWeight: '800',
+                  letterSpacing: -1.3,
+                  lineHeight: 38,
+                }}
+              >
+                How long can you run without stopping?
+              </T>
+              <T
+                style={{
+                  color: C.grey,
+                  fontSize: 16,
+                  lineHeight: 23,
+                  marginTop: 9,
+                  marginBottom: 26,
+                }}
+              >
+                Rough is fine. Tap one and today’s run opens.
+              </T>
+
+              <ChoiceList>
+                {NONSTOP.map(([v, label]) => (
+                  <Choice
+                    key={v}
+                    mark={false}
+                    label={label}
+                    onPress={() => start(v)}
+                  />
+                ))}
+              </ChoiceList>
+
+              <T
+                style={{
+                  color: C.grey,
+                  fontSize: 14,
+                  lineHeight: 20,
+                  marginTop: 18,
+                }}
+              >
+                {`3 runs a week: ${days.map((d) => WEEKDAY_LONG[d]).join(', ')}. Change days, units or your name any time.`}
+              </T>
+            </ScrollView>
+          </View>
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 }
