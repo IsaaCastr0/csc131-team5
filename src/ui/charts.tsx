@@ -245,7 +245,7 @@ export function RouteTrace({
     const maxX = Math.max(...xs);
     const minY = Math.min(...ys);
     const maxY = Math.max(...ys);
-    const pad = Math.max(14, strokeWidth * 4);
+    const pad = surface ? Math.max(14, strokeWidth * 4) : strokeWidth * 3 + 6;
     const scale = Math.min(Math.max(1, w - pad * 2) / (maxX - minX || 1e-9), Math.max(1, height - pad * 2) / (maxY - minY || 1e-9));
     const ox = (w - (maxX - minX) * scale) / 2;
     const oy = (height - (maxY - minY) * scale) / 2;
