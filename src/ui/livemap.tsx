@@ -48,7 +48,7 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
   const plannedD = plannedPts.length > 2 ? toPath(plannedPts) : '';
   const runPts: Pt[] = frame ? [...track, ...(here ? [here] : [])].map(frame) : [];
   const ranD = frame && runPts.length > 1 ? toPath(runPts) : '';
-  const runDot = runPts.length && pathLength(runPts) < 8 ? runPts[0] : null;
+  const runDot = runPts.length && pathLength(runPts) < 28 ? runPts[0] : null;
   const start = frame && (track[0] ?? planned?.[0]) ? frame((track[0] ?? planned![0]) as LatLng) : null;
   const dot = frame && (here ?? track[track.length - 1]) ? frame((here ?? track[track.length - 1]) as LatLng) : null;
 
