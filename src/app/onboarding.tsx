@@ -103,7 +103,9 @@ function FullSetup() {
   const transition = useStepTransition(step);
 
   const go = (n: number) => {
+    if (n === step) return;
     Keyboard.dismiss();
+    transition.begin();
     if (n < step) lab.back();
     lab.screen(`A${n}`);
     setStep(n);
@@ -342,6 +344,7 @@ function useStepTransition(step: number) {
     settlingRef.current = on;
     setSettling(on);
   }, []);
+  const begin = useCallback(() => markSettling(true), [markSettling]);
 
   const finishReveal = useCallback(
     (generation: number) => {
@@ -388,9 +391,10 @@ function useStepTransition(step: number) {
 
       shift.set(reduceMotion ? 0 : target > shown ? 12 : -12);
       shownRef.current = target;
+      markSettling(true);
       setShownStep(target);
     },
-    [reduceMotion, reveal, shift]
+    [reduceMotion, reveal, shift, markSettling]
   );
 
   useEffect(() => {
@@ -405,7 +409,6 @@ function useStepTransition(step: number) {
       return;
     }
 
-    markSettling(true);
     const outMs = reduceMotion ? 70 : 110;
     opacity.set(
       withTiming(
@@ -427,7 +430,6 @@ function useStepTransition(step: number) {
     shift,
     reveal,
     commitTarget,
-    markSettling,
   ]);
 
   const style = useAnimatedStyle(() => ({
@@ -439,6 +441,7 @@ function useStepTransition(step: number) {
     shownStep,
     style,
     transitioning: settling || step !== shownStep,
+    begin,
   };
 }
 
@@ -1026,6 +1029,7 @@ function QuickStart() {
   const days = daysFromToday(Date.now());
 
   const pickGoal = (g: Goal) => {
+    transition.begin();
     setGoal(g);
     lab.screen('B2');
   };
@@ -1169,6 +1173,7 @@ function QuickStart() {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Pressable
                 onPress={() => {
+                  transition.begin();
                   lab.back();
                   setGoal(null);
                 }}
