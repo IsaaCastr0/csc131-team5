@@ -232,9 +232,9 @@ function ShareCard({ run }: { run: Run }) {
   const pro = state.profile?.pro ?? false;
   const [style, setStyle] = useState<'light' | 'dark' | 'outline'>('light');
   const dark = style === 'dark';
-  const bg = dark ? C.shareDarkBg : C.card;
-  const fg = dark ? C.shareDarkInk : C.ink;
-  const muted = dark ? C.shareDarkGrey : C.grey;
+  const bg = dark ? C.shareDarkBg : style === 'light' ? C.shareLightBg : C.card;
+  const fg = dark ? C.shareDarkInk : style === 'light' ? C.shareLightInk : C.ink;
+  const muted = dark ? C.shareDarkGrey : style === 'light' ? C.shareLightGrey : C.grey;
   const [shared, setShared] = useState(false);
   return (
     <View>

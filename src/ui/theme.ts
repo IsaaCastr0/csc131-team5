@@ -55,6 +55,10 @@ const light = {
   shareDarkBg: '#161513',
   shareDarkInk: '#F2EFEA',
   shareDarkGrey: '#A19B92',
+  // ...and the light share art stays light.
+  shareLightBg: '#FFFFFF',
+  shareLightInk: '#1B1A17',
+  shareLightGrey: '#6E6961',
 };
 
 export type Palette = typeof light;
@@ -103,6 +107,10 @@ const dark: Palette = {
   shareDarkBg: '#161513',
   shareDarkInk: '#F2EFEA',
   shareDarkGrey: '#A19B92',
+  // ...and the light share art stays light.
+  shareLightBg: '#FFFFFF',
+  shareLightInk: '#1B1A17',
+  shareLightGrey: '#6E6961',
 };
 
 export const palettes: Record<Scheme, Palette> = { light, dark };
@@ -124,6 +132,7 @@ export const contrastPairs: [keyof Palette, keyof Palette, number][] = [
   ['danger', 'bg', 4.5], ['danger', 'card', 4.5], ['onInk', 'danger', 4.5],
   ['mapRoute', 'mapBg', 4.5], ['mapRoute', 'mapStreet', 3],
   ['shareDarkInk', 'shareDarkBg', 4.5], ['shareDarkGrey', 'shareDarkBg', 4.5],
+  ['shareLightInk', 'shareLightBg', 4.5], ['shareLightGrey', 'shareLightBg', 4.5],
 ];
 
 // Web needs an explicit font stack; native uses the system font.
