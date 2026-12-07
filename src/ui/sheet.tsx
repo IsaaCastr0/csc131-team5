@@ -1,8 +1,8 @@
 import { BlurView } from 'expo-blur';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { makeStyles, useColors } from './appearance';
 import { useFrame } from './frame';
-import { C } from './theme';
 
 type SheetApi = { open: (node: ReactNode) => void; close: () => void };
 const Ctx = createContext<SheetApi>({ open: () => {}, close: () => {} });
@@ -17,6 +17,8 @@ export function SheetHost({ children }: { children: ReactNode }) {
   const y = useRef(new Animated.Value(1)).current;
   const drag = useRef(new Animated.Value(0)).current;
   const frame = useFrame();
+  const C = useColors();
+  const styles = useStyles();
 
   const open = useCallback((node: ReactNode) => {
     drag.setValue(0);
@@ -69,9 +71,9 @@ export function SheetHost({ children }: { children: ReactNode }) {
             {Platform.OS === 'web' ? (
               <View style={[StyleSheet.absoluteFill, styles.dimWeb]} />
             ) : (
-              <BlurView intensity={8} tint="dark" style={StyleSheet.absoluteFill} />
+              <BlurView intensity={8} tint={C.blur} style={StyleSheet.absoluteFill} />
             )}
-            <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(30,30,34,0.12)' }]} onPress={close} accessibilityLabel="Close" />
+            <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: C.scrim }]} onPress={close} accessibilityLabel="Close" />
           </Animated.View>
           <Animated.View
             {...pan.panHandlers}
@@ -80,8 +82,8 @@ export function SheetHost({ children }: { children: ReactNode }) {
               web ? styles.panelWeb : { left: 8, right: 8, bottom: Math.max(8, frame.insets.bottom - 20) },
               { maxHeight: frame.height - frame.insets.top - (web ? 80 : 18), transform: [{ translateY }] },
             ]}>
-            <BlurView intensity={60} tint="light" style={StyleSheet.absoluteFill} />
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(250,250,252,0.80)' }]} />
+            <BlurView intensity={60} tint={C.blur} style={StyleSheet.absoluteFill} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: C.bar }]} />
             <View style={styles.handle} />
             <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 22 }}>
               {content}
@@ -93,18 +95,16 @@ export function SheetHost({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
-  dimWeb: { backgroundColor: 'rgba(118,118,124,0.30)', backdropFilter: 'grayscale(0.6)' } as object,
+const useStyles = makeStyles((C) => ({
+  dimWeb: { backgroundColor: C.scrim, backdropFilter: 'grayscale(0.6)' } as object,
   panel: {
     position: 'absolute',
     borderRadius: 44,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.9)',
-    boxShadow: '0px -4px 40px rgba(0,0,0,0.12)',
+    borderColor: C.line,
+    ...(C.shadowFloat as object),
   } as object,
   panelWeb: { width: 480, alignSelf: 'center', left: '50%', marginLeft: -240, bottom: 24 } as object,
-  handle: { width: 38, height: 5, borderRadius: 3, backgroundColor: 'rgba(60,60,67,0.25)', alignSelf: 'center', marginTop: 9, marginBottom: 12 },
-});
-
-export const sheetColors = C;
+  handle: { width: 38, height: 5, borderRadius: 3, backgroundColor: C.handle, alignSelf: 'center', marginTop: 9, marginBottom: 12 },
+}));

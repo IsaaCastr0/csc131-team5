@@ -3,8 +3,8 @@ import { Animated, LayoutChangeEvent, Platform, View, ViewStyle, StyleProp } fro
 import Svg, { Circle, G, Defs, LinearGradient, Path, Stop, Line, Rect, Text as SvgText } from 'react-native-svg';
 import type { GridCell } from '../core/coach';
 import type { LatLng } from '../core/types';
+import { useColors } from './appearance';
 import { T } from './kit';
-import { C } from './theme';
 
 const SVG_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif';
 
@@ -31,6 +31,7 @@ function smooth(pts: [number, number][]): string {
 
 /** The grey hill from the reference: an area chart that bleeds to the card edges. */
 export function AreaChart({ values, height = 84, dots = false, labels, style }: { values: number[]; height?: number; dots?: boolean; labels?: string[]; style?: StyleProp<ViewStyle> }) {
+  const C = useColors();
   const [w, onLayout] = useWidth();
   const max = Math.max(...values, 1);
   const min = Math.min(...values);
@@ -45,13 +46,13 @@ export function AreaChart({ values, height = 84, dots = false, labels, style }: 
         <Svg width={w} height={height}>
           <Defs>
             <LinearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#8E8E93" stopOpacity="0.85" />
-              <Stop offset="1" stopColor="#C7C7CC" stopOpacity="0.45" />
+              <Stop offset="0" stopColor={C.grey} stopOpacity="0.85" />
+              <Stop offset="1" stopColor={C.grey2} stopOpacity="0.45" />
             </LinearGradient>
           </Defs>
           <Path d={`${line} L${pts[pts.length - 1][0]},${h} L${pts[0][0]},${h} Z`} fill="url(#g)" />
-          <Path d={line} stroke="#2C2C2E" strokeWidth={2.2} fill="none" strokeLinecap="round" />
-          {dots && pts.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? 4.5 : 3} fill={i === pts.length - 1 ? '#fff' : '#2C2C2E'} stroke="#2C2C2E" strokeWidth={2} />)}
+          <Path d={line} stroke={C.ink2} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+          {dots && pts.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? 4.5 : 3} fill={i === pts.length - 1 ? C.card : C.ink2} stroke={C.ink2} strokeWidth={2} />)}
           {labels?.map((l, i) => (
             <SvgText fontFamily={SVG_FONT} key={i} x={pts[i]?.[0] ?? 0} y={height - 3} fontSize={10.5} fill={C.grey} textAnchor={i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'} fontWeight="500">
               {l}
@@ -65,6 +66,7 @@ export function AreaChart({ values, height = 84, dots = false, labels, style }: 
 
 /** Rounded bars with values on top; the highlighted bar is black. */
 export function Bars({ values, labels, highlight, height = 96, fmt = (v: number) => String(v), style, compact }: { values: number[]; labels: string[]; highlight?: number; height?: number; fmt?: (v: number) => string; style?: StyleProp<ViewStyle>; compact?: boolean }) {
+  const C = useColors();
   const [w, onLayout] = useWidth();
   const max = Math.max(...values, 0.0001);
   const gap = compact ? 5 : 8;
@@ -84,7 +86,7 @@ export function Bars({ values, labels, highlight, height = 96, fmt = (v: number)
             return (
               <G key={i}>
                 {v > 0 ? (
-                  <Rect x={x} y={y} width={bw} height={bh} rx={compact ? 4 : 6} fill={isH ? C.ink : '#D1D1D6'} />
+                  <Rect x={x} y={y} width={bw} height={bh} rx={compact ? 4 : 6} fill={isH ? C.ink : C.grey2} />
                 ) : (
                   <Line x1={x + 2} x2={x + bw - 2} y1={valH + plot - 1} y2={valH + plot - 1} stroke={C.fill2} strokeWidth={2} strokeLinecap="round" />
                 )}
@@ -105,8 +107,9 @@ export function Bars({ values, labels, highlight, height = 96, fmt = (v: number)
   );
 }
 
-/** 30 days as 3 rows of 10 pills: black = ran, grey = rest, dashed = missed, blue ring = today. */
+/** 30 days as 3 rows of 10 pills: ink = ran, quiet fill = rest, dashed = missed, accent ring = today. */
 export function PillGrid({ cells, animate }: { cells: GridCell[]; animate?: boolean }) {
+  const C = useColors();
   const rows = [cells.slice(0, 10), cells.slice(10, 20), cells.slice(20, 30)];
   const anims = useRef(cells.map(() => new Animated.Value(animate ? 0 : 1))).current;
   useEffect(() => {
@@ -125,10 +128,10 @@ export function PillGrid({ cells, animate }: { cells: GridCell[]; animate?: bool
                 flex: 1,
                 height: 21,
                 borderRadius: 11,
-                backgroundColor: c.state === 'run' ? C.ink : c.state === 'missed' ? 'transparent' : '#EBEBEE',
+                backgroundColor: c.state === 'run' ? C.ink : c.state === 'missed' ? 'transparent' : C.fill,
                 borderWidth: c.today ? 2.5 : c.state === 'missed' ? 1.4 : c.state === 'rest' ? 1 : 0,
                 borderStyle: c.state === 'missed' && !c.today ? 'dashed' : 'solid',
-                borderColor: c.today ? C.blue : c.state === 'missed' ? '#A9A9AF' : '#DCDCE0',
+                borderColor: c.today ? C.accent : c.state === 'missed' ? C.grey2 : C.line,
                 opacity: anims[r * 10 + i] ?? 1,
                 transform: [{ scale: (anims[r * 10 + i] ?? new Animated.Value(1)).interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }],
               }}
@@ -141,7 +144,9 @@ export function PillGrid({ cells, animate }: { cells: GridCell[]; animate?: bool
 }
 
 /** A route drawn as a single clean line, fitted to the box. */
-export function RouteTrace({ track, height = 200, stroke = C.ink, width: fixedW, strokeWidth = 3.5, dots = true, bg }: { track: LatLng[]; height?: number; stroke?: string; width?: number; strokeWidth?: number; dots?: boolean; bg?: string }) {
+export function RouteTrace({ track, height = 200, stroke, width: fixedW, strokeWidth = 3.5, dots = true, bg }: { track: LatLng[]; height?: number; stroke?: string; width?: number; strokeWidth?: number; dots?: boolean; bg?: string }) {
+  const C = useColors();
+  const lineColor = stroke ?? C.mapRoute;
   const [mw, onLayout] = useWidth();
   const w = fixedW ?? mw;
   if (track.length < 2) return <View style={{ height }} onLayout={onLayout} />;
@@ -165,12 +170,12 @@ export function RouteTrace({ track, height = 200, stroke = C.ink, width: fixedW,
     <View onLayout={fixedW ? undefined : onLayout} style={{ height, width: fixedW, backgroundColor: bg }}>
       {w > 0 && (
         <Svg width={w} height={height}>
-          <Path d={d} stroke={stroke} strokeOpacity={0.12} strokeWidth={strokeWidth * 3.2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-          <Path d={d} stroke={stroke} strokeWidth={strokeWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+          <Path d={d} stroke={lineColor} strokeOpacity={0.12} strokeWidth={strokeWidth * 3.2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+          <Path d={d} stroke={lineColor} strokeWidth={strokeWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" />
           {dots && (
             <>
-              <Circle cx={s[0]} cy={s[1]} r={strokeWidth * 1.9} fill={C.green} stroke="#fff" strokeWidth={2.5} />
-              <Circle cx={e[0]} cy={e[1]} r={strokeWidth * 1.9} fill={stroke} stroke="#fff" strokeWidth={2.5} />
+              <Circle cx={s[0]} cy={s[1]} r={strokeWidth * 1.9} fill={C.good} stroke={C.card} strokeWidth={2.5} />
+              <Circle cx={e[0]} cy={e[1]} r={strokeWidth * 1.9} fill={lineColor} stroke={C.card} strokeWidth={2.5} />
             </>
           )}
         </Svg>
@@ -180,15 +185,16 @@ export function RouteTrace({ track, height = 200, stroke = C.ink, width: fixedW,
 }
 
 export function ProgressDots({ value, start, goal }: { value: number; start: number; goal: number }) {
+  const C = useColors();
   // A dashed track with a dot showing where you are between where you started and your goal.
   const span = start - goal || 1;
   const p = Math.min(1, Math.max(0, (start - value) / span));
   return (
     <View style={{ height: 18, justifyContent: 'center' }}>
-      <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: '#C7C7CC' }} />
+      <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: C.grey2 }} />
       <View style={{ position: 'absolute', left: 0, width: `${p * 100}%`, height: 3, borderRadius: 2, backgroundColor: C.ink }} />
-      <View style={{ position: 'absolute', left: `${p * 100}%`, marginLeft: -7, width: 14, height: 14, borderRadius: 7, backgroundColor: '#fff', borderWidth: 3, borderColor: C.ink }} />
-      <View style={{ position: 'absolute', right: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: C.green }} />
+      <View style={{ position: 'absolute', left: `${p * 100}%`, marginLeft: -7, width: 14, height: 14, borderRadius: 7, backgroundColor: C.card, borderWidth: 3, borderColor: C.ink }} />
+      <View style={{ position: 'absolute', right: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: C.good }} />
     </View>
   );
 }

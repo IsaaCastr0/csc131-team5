@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { createContext, ReactNode, useContext, useState } from 'react';
-import { usePathname } from 'expo-router';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { makeStyles, useColors } from './appearance';
 import { T } from './kit';
-import { C, font } from './theme';
+import { font } from './theme';
 
 type Mode = 'native' | 'phone' | 'web';
 type Frame = { mode: Mode; width: number; height: number; insets: { top: number; bottom: number } };
@@ -23,6 +23,8 @@ const NAV_H = 68;
 export function Shell({ children }: { children: ReactNode }) {
   const win = useWindowDimensions();
   const real = useSafeAreaInsets();
+  const C = useColors();
+  const styles = useStyles();
   const wide = Platform.OS === 'web' && win.width >= 760;
   const [mode, setMode] = useState<'phone' | 'web'>('phone');
   const [intro, setIntroState] = useState(() => {
@@ -38,8 +40,6 @@ export function Shell({ children }: { children: ReactNode }) {
       globalThis.localStorage?.setItem('ht.intro', on ? 'on' : 'off');
     } catch {}
   };
-  const pathname = usePathname();
-  const ink = pathname.startsWith('/run/live') ? '#fff' : C.ink;
 
   if (!wide) {
     return <Ctx.Provider value={{ mode: 'native', width: win.width, height: win.height, insets: { top: Math.max(real.top, Platform.OS === 'web' ? 12 : 0), bottom: real.bottom } }}>{children}</Ctx.Provider>;
@@ -49,7 +49,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <View style={styles.nav}>
       <View style={styles.brand}>
         <View style={styles.logo}>
-          <Ionicons name="pulse" size={16} color="#fff" />
+          <Ionicons name="pulse" size={16} color={C.onInk} />
         </View>
         <T style={{ fontSize: 17, fontWeight: '800', letterSpacing: -0.4 }}>Lace</T>
       </View>
@@ -116,15 +116,15 @@ export function Shell({ children }: { children: ReactNode }) {
             <View style={styles.screen}>
               <Ctx.Provider value={{ mode: 'phone', width: PHONE_W, height: PHONE_H, insets: { top: 54, bottom: 30 } }}>{children}</Ctx.Provider>
               <View pointerEvents="none" style={styles.statusBar}>
-                <T style={{ fontSize: 16, fontWeight: '700', width: 64, textAlign: 'center', color: ink }}>9:41</T>
+                <T style={{ fontSize: 16, fontWeight: '700', width: 64, textAlign: 'center', color: C.ink }}>9:41</T>
                 <View style={styles.island} />
                 <View style={{ flexDirection: 'row', gap: 5, width: 64, justifyContent: 'center', alignItems: 'center' }}>
-                  <Ionicons name="cellular" size={14} color={ink} />
-                  <Ionicons name="wifi" size={15} color={ink} />
-                  <Ionicons name="battery-full" size={20} color={ink} />
+                  <Ionicons name="cellular" size={14} color={C.ink} />
+                  <Ionicons name="wifi" size={15} color={C.ink} />
+                  <Ionicons name="battery-full" size={20} color={C.ink} />
                 </View>
               </View>
-              <View pointerEvents="none" style={[styles.homeBar, ink === '#fff' && { backgroundColor: 'rgba(255,255,255,0.85)' }]} />
+              <View pointerEvents="none" style={styles.homeBar} />
             </View>
           </View>
         </View>
@@ -134,26 +134,26 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#E9E9EC' },
-  nav: { height: NAV_H, paddingHorizontal: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(242,242,244,0.85)', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#D8D8DC', zIndex: 10 },
+const useStyles = makeStyles((C) => ({
+  page: { flex: 1, backgroundColor: C.page },
+  nav: { height: NAV_H, paddingHorizontal: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.bar, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.line, zIndex: 10 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, width: 280 },
   logo: { width: 30, height: 30, borderRadius: 9, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
-  toggle: { flexDirection: 'row', backgroundColor: '#DEDEE2', borderRadius: 999, padding: 3 },
+  toggle: { flexDirection: 'row', backgroundColor: C.fill, borderRadius: 999, padding: 3 },
   toggleItem: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, height: 36, borderRadius: 999 },
-  toggleOn: { backgroundColor: '#fff', boxShadow: '0px 1px 3px rgba(0,0,0,0.12)' } as object,
+  toggleOn: { backgroundColor: C.card, ...(C.shadow as object) } as object,
   stage: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 72, paddingVertical: 20 },
   pitch: { width: 360, gap: 14 },
   kicker: { color: C.grey, fontSize: 13, fontWeight: '700', letterSpacing: 1.6, textTransform: 'uppercase' },
   headline: { fontSize: 46, fontWeight: '800', letterSpacing: -1.8, lineHeight: 50 },
   body: { fontSize: 17, lineHeight: 25, color: C.ink2, marginBottom: 8 },
-  introBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#E2E2E6' },
+  introBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: C.fill },
   point: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  phone: { width: PHONE_W + 24, height: PHONE_H + 24, borderRadius: 68, backgroundColor: '#0E0E10', padding: 12, boxShadow: '0px 30px 80px rgba(0,0,0,0.28), 0px 0px 0px 2px #3A3A3E inset' } as object,
+  phone: { width: PHONE_W + 24, height: PHONE_H + 24, borderRadius: 68, backgroundColor: C.device, padding: 12, borderWidth: 2, borderColor: C.deviceEdge, ...(C.shadowFloat as object) } as object,
   screen: { flex: 1, borderRadius: 56, overflow: 'hidden', backgroundColor: C.bg },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 4, zIndex: 100 },
-  island: { width: 124, height: 36, borderRadius: 20, backgroundColor: '#000' },
-  homeBar: { position: 'absolute', bottom: 8, alignSelf: 'center', width: 136, height: 5, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 100 },
-});
+  island: { width: 124, height: 36, borderRadius: 20, backgroundColor: C.device },
+  homeBar: { position: 'absolute', bottom: 8, alignSelf: 'center', width: 136, height: 5, borderRadius: 3, backgroundColor: C.ink, opacity: 0.85, zIndex: 100 },
+}));
 
 export { font };

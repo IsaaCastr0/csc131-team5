@@ -11,10 +11,11 @@ import type { Goal, Session, State, Step } from '@/core/types';
 import { uid, useStore } from '@/state/store';
 import { AreaChart, Bars } from './charts';
 import { Button, Card, Chip, CountUp, Dashed, Eyebrow, IconName, Press, Row, T, tap } from './kit';
+import { useColors } from './appearance';
 import { useSheet } from './sheet';
-import { C } from './theme';
 
 export function SheetTitle({ eyebrow, icon, big, caption, sentence }: { eyebrow: string; icon?: IconName; big: string; caption: string; sentence?: string }) {
+  const C = useColors();
   return (
     <View>
       <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
@@ -38,6 +39,7 @@ function BigNumber({ text }: { text: string }) {
 }
 
 function Glance({ rows }: { rows: [string, string][] }) {
+  const C = useColors();
   return (
     <View style={{ marginTop: 18 }}>
       <T style={{ color: C.grey, fontSize: 15, marginBottom: 6 }}>At a glance</T>
@@ -57,6 +59,7 @@ function Glance({ rows }: { rows: [string, string][] }) {
 const weekLabels = (n: number) => Array.from({ length: n }, (_, i) => (i === n - 1 ? 'Now' : `${n - 1 - i}w`));
 
 export function StatSheet({ kind, state, now }: { kind: 'runs' | 'distance' | 'time' | 'week' | 'grid'; state: State; now: number }) {
+  const C = useColors();
   const d = dashboard(state, now);
   const u = d.units;
   const unitName = u === 'mi' ? 'miles' : 'kilometers';
@@ -90,7 +93,7 @@ export function StatSheet({ kind, state, now }: { kind: 'runs' | 'distance' | 't
             <Ionicons name="calendar-outline" size={15} color={C.grey} />
             <T style={{ color: C.grey }}>Runs per week</T>
           </Row>
-          <T style={{ color: C.grey2, fontSize: 13, marginBottom: 10 }}>Last 8 weeks</T>
+          <T style={{ color: C.grey, fontSize: 13, marginBottom: 10 }}>Last 8 weeks</T>
           <Bars values={runsWeekly} labels={weekLabels(8)} highlight={7} height={150} />
         </Card>
         <Glance rows={[['Days with a run', String(ran)], ['Planned days missed', String(missed)], ['Best week', `${fmtDist(rec.bestWeekM, u, 1)} ${u}`]]} />
@@ -115,7 +118,7 @@ export function StatSheet({ kind, state, now }: { kind: 'runs' | 'distance' | 't
               <Ionicons name="trending-up" size={15} color={C.grey} />
               <T style={{ color: C.grey }}>Weekly distance</T>
             </Row>
-            <T style={{ color: C.grey2, fontSize: 13 }}>8-week trend</T>
+            <T style={{ color: C.grey, fontSize: 13 }}>8-week trend</T>
           </View>
           <AreaChart values={d.weekly.map((m) => m / unitMeters(u))} dots height={160} labels={weekLabels(8)} style={{ marginTop: 8 }} />
         </Card>
@@ -139,7 +142,7 @@ export function StatSheet({ kind, state, now }: { kind: 'runs' | 'distance' | 't
             <Ionicons name="time-outline" size={15} color={C.grey} />
             <T style={{ color: C.grey }}>This week</T>
           </Row>
-          <T style={{ color: C.grey2, fontSize: 13, marginBottom: 10 }}>Minutes per day</T>
+          <T style={{ color: C.grey, fontSize: 13, marginBottom: 10 }}>Minutes per day</T>
           <Bars values={d.days.map((x) => Math.round(x.movingS / 60))} labels={dayLabels} highlight={d.todayIndex} height={170} />
         </Card>
         <Glance rows={[['Lifetime', `${fmtHours(rec.totals.movingS)} h`], ['Runs', String(rec.totals.runs)], ['Change vs prior 30 days', t.delta !== undefined ? `${t.delta >= 0 ? '+' : ''}${t.delta}%` : '–']]} />
@@ -163,7 +166,7 @@ export function StatSheet({ kind, state, now }: { kind: 'runs' | 'distance' | 't
           <Ionicons name="bar-chart-outline" size={15} color={C.grey} />
           <T style={{ color: C.grey }}>This week</T>
         </Row>
-        <T style={{ color: C.grey2, fontSize: 13, marginBottom: 10 }}>Daily {unitName}</T>
+        <T style={{ color: C.grey, fontSize: 13, marginBottom: 10 }}>Daily {unitName}</T>
         <Bars values={d.days.map((x) => +(x.distanceM / unitMeters(u)).toFixed(1))} labels={dayLabels} highlight={d.todayIndex} height={170} fmt={(v) => v.toFixed(1)} />
       </Card>
       <Glance rows={[['Runs', String(runsThisWeek.length)], ['Time', fmtDuration(runsThisWeek.reduce((a, r) => a + r.movingS, 0))], ['Average pace', `${fmtPace(avg, u)} /${u}`]]} />
@@ -184,6 +187,7 @@ export function stepsSummary(steps: Step[], u: 'mi' | 'km'): string {
 }
 
 export function StepList({ steps, state, now }: { steps: Step[]; state: State; now: number }) {
+  const C = useColors();
   const u = state.profile?.units ?? 'mi';
   // Collapse repeats: "6 × Interval 400 m / Jog 90 s"
   const groups: { steps: Step[]; times: number }[] = [];
@@ -206,7 +210,7 @@ export function StepList({ steps, state, now }: { steps: Step[]; state: State; n
       {groups.map((g, gi) => (
         <View key={gi} style={{ flexDirection: 'row', gap: 14 }}>
           <View style={{ alignItems: 'center', width: 14 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, marginTop: 17, backgroundColor: g.steps[0].kind === 'work' ? C.ink : '#fff', borderWidth: 2, borderColor: C.ink }} />
+            <View style={{ width: 10, height: 10, borderRadius: 5, marginTop: 17, backgroundColor: g.steps[0].kind === 'work' ? C.ink : C.card, borderWidth: 2, borderColor: C.ink }} />
             {gi < groups.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: C.line, marginTop: 4 }} />}
           </View>
           <View style={{ flex: 1, paddingVertical: 12 }}>
@@ -230,6 +234,7 @@ export function StepList({ steps, state, now }: { steps: Step[]; state: State; n
 }
 
 export function SessionSheet({ session, state, now }: { session: Session; state: State; now: number }) {
+  const C = useColors();
   const { dispatch } = useStore();
   const sheet = useSheet();
   const u = state.profile?.units ?? 'mi';
@@ -287,6 +292,7 @@ export function SessionSheet({ session, state, now }: { session: Session; state:
 }
 
 export function WorkoutSheet({ w, state, now }: { w: Workout; state: State; now: number }) {
+  const C = useColors();
   const sheet = useSheet();
   const u = state.profile?.units ?? 'mi';
   return (
@@ -319,6 +325,7 @@ export function WorkoutSheet({ w, state, now }: { w: Workout; state: State; now:
 // ───────────────────────── goal switcher
 
 export function GoalSheet({ state }: { state: State }) {
+  const C = useColors();
   const { dispatch } = useStore();
   const sheet = useSheet();
   const [goal, setGoal] = useState<Goal>(state.profile?.goal ?? 'faster');
@@ -330,7 +337,7 @@ export function GoalSheet({ state }: { state: State }) {
       <T style={{ color: C.ink2, marginTop: 6, lineHeight: 21 }}>Your runs and records stay. The next 6 weeks are rebuilt from today.</T>
       <View style={{ gap: 10, marginTop: 16 }}>
         {(Object.keys(GOAL_INFO) as Goal[]).map((g) => (
-          <Press key={g} onPress={() => setGoal(g)} style={[optStyle, goal === g && optOn]}>
+          <Press key={g} onPress={() => setGoal(g)} style={[optStyle, { backgroundColor: C.card, borderColor: goal === g ? C.ink : 'transparent' }]}>
             <View style={{ flex: 1 }}>
               <T style={{ fontSize: 16, fontWeight: '700' }}>{GOAL_INFO[g].title}</T>
               <T style={{ color: C.grey, marginTop: 2, fontSize: 14 }}>{GOAL_INFO[g].blurb}</T>
@@ -355,10 +362,10 @@ export function GoalSheet({ state }: { state: State }) {
   );
 }
 
-const optStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 16, borderRadius: 22, backgroundColor: '#fff', borderWidth: 2, borderColor: 'transparent' };
-const optOn = { borderColor: C.ink };
+const optStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 16, borderRadius: 22, borderWidth: 2, borderColor: 'transparent' };
 
 export function DayPicker({ days, onChange, dark }: { days: number[]; onChange: (d: number[]) => void; dark?: boolean }) {
+  const C = useColors();
   return (
     <Row style={{ gap: 6 }}>
       {MON_FIRST.map((d) => {
@@ -367,8 +374,8 @@ export function DayPicker({ days, onChange, dark }: { days: number[]; onChange: 
           <Press
             key={d}
             onPress={() => onChange(on ? days.filter((x) => x !== d) : days.length >= 5 ? days : [...days, d].sort())}
-            style={{ flex: 1, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : dark ? C.fill : '#fff', borderWidth: 1, borderColor: on ? C.ink : C.line }}>
-            <T style={{ fontWeight: '700', color: on ? '#fff' : C.ink2 }}>{WEEKDAY_LETTER[d]}</T>
+            style={{ flex: 1, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : dark ? C.fill : C.card, borderWidth: 1, borderColor: on ? C.ink : C.line }}>
+            <T style={{ fontWeight: '700', color: on ? C.onInk : C.ink2 }}>{WEEKDAY_LETTER[d]}</T>
           </Press>
         );
       })}
@@ -379,6 +386,7 @@ export function DayPicker({ days, onChange, dark }: { days: number[]; onChange: 
 // ───────────────────────── paywall
 
 export function Paywall() {
+  const C = useColors();
   const { dispatch } = useStore();
   const sheet = useSheet();
   const [plan, setPlan] = useState<'year' | 'month'>('year');
@@ -392,7 +400,7 @@ export function Paywall() {
     return (
       <View style={{ alignItems: 'center', paddingVertical: 30 }}>
         <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="checkmark" size={40} color="#fff" />
+          <Ionicons name="checkmark" size={40} color={C.onInk} />
         </View>
         <T style={{ fontSize: 30, fontWeight: '800', letterSpacing: -1, marginTop: 18 }}>You're Pro.</T>
         <T style={{ color: C.grey, marginTop: 6 }}>Everything is unlocked. Enjoy the ghost.</T>
@@ -432,15 +440,15 @@ export function Paywall() {
             ['month', 'Monthly', '$2.99 a month', ''],
           ] as const
         ).map(([k, title, sub, badge]) => (
-          <Press key={k} onPress={() => setPlan(k)} style={{ flex: 1, padding: 14, borderRadius: 20, minHeight: 92, backgroundColor: plan === k ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.55)', borderWidth: 2.5, borderColor: plan === k ? C.ink : 'transparent' }}>
+          <Press key={k} onPress={() => setPlan(k)} style={{ flex: 1, padding: 14, borderRadius: 20, minHeight: 92, backgroundColor: plan === k ? C.card : C.fill, borderWidth: 2.5, borderColor: plan === k ? C.ink : 'transparent' }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <T style={{ fontWeight: '700', fontSize: 16 }}>{title}</T>
               <Ionicons name={plan === k ? 'checkmark-circle' : 'ellipse-outline'} size={23} color={plan === k ? C.ink : C.grey2} />
             </Row>
             <T style={{ color: C.grey, marginTop: 2, fontSize: 14 }}>{sub}</T>
             {badge ? (
-              <View style={{ alignSelf: 'flex-start', backgroundColor: C.greenBg, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, marginTop: 6 }}>
-                <T style={{ color: C.green, fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>{badge}</T>
+              <View style={{ alignSelf: 'flex-start', backgroundColor: C.goodBg, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, marginTop: 6 }}>
+                <T style={{ color: C.goodInk, fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>{badge}</T>
               </View>
             ) : null}
           </Press>
