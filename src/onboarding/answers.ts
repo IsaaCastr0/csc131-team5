@@ -30,7 +30,9 @@ export function spreadDays(n: number): number[] {
 
 /** The saved state these answers produce, and the run they start with: today's session, or else the next one. */
 export function planFor(answers: OnboardingAnswers, now = Date.now()): { state: State; first?: Session } {
-  const state = reduce(emptyState, { type: 'onboarded', now, answers });
+  // Someone who can't run 5 minutes yet starts with run/walk, not a hard benchmark mile (same rule as the quick start).
+  const a: OnboardingAnswers = answers.easyMile === 'unsure' && answers.nonstopMin <= 5 ? { ...answers, easyMile: 'over12' } : answers;
+  const state = reduce(emptyState, { type: 'onboarded', now, answers: a });
   const sessions = state.plan?.sessions ?? [];
   const today = dayKey(now);
   const first = sessions.find((s) => s.date === today) ?? sessions.find((s) => s.date >= today);
