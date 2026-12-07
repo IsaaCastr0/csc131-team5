@@ -1026,7 +1026,6 @@ function QuickStart() {
   const days = daysFromToday(Date.now());
 
   const pickGoal = (g: Goal) => {
-    tap();
     setGoal(g);
     lab.screen('B2');
   };
