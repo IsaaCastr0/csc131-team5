@@ -51,6 +51,10 @@ const light = {
   page: '#ECE8E1',
   device: '#1B1A17',
   deviceEdge: '#3A3732',
+  // Share-card art is a chosen export style, so its dark variant stays dark in either app scheme.
+  shareDarkBg: '#161513',
+  shareDarkInk: '#F2EFEA',
+  shareDarkGrey: '#A19B92',
 };
 
 export type Palette = typeof light;
@@ -95,6 +99,10 @@ const dark: Palette = {
   page: '#0F0E0D',
   device: '#000000',
   deviceEdge: '#2E2B27',
+  // Share-card art is a chosen export style, so its dark variant stays dark in either app scheme.
+  shareDarkBg: '#161513',
+  shareDarkInk: '#F2EFEA',
+  shareDarkGrey: '#A19B92',
 };
 
 export const palettes: Record<Scheme, Palette> = { light, dark };
@@ -115,6 +123,7 @@ export const contrastPairs: [keyof Palette, keyof Palette, number][] = [
   ['warn', 'bg', 4.5], ['warn', 'card', 4.5],
   ['danger', 'bg', 4.5], ['danger', 'card', 4.5], ['onInk', 'danger', 4.5],
   ['mapRoute', 'mapBg', 4.5], ['mapRoute', 'mapStreet', 3],
+  ['shareDarkInk', 'shareDarkBg', 4.5], ['shareDarkGrey', 'shareDarkBg', 4.5],
 ];
 
 // Web needs an explicit font stack; native uses the system font.
