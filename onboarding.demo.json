@@ -1,0 +1,104 @@
+{
+ "theme": "light",
+ "music": "bounce",
+ "steps": [
+  {
+   "wait": 1500
+  },
+  {
+   "tap": "Continue"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "tap": "First name"
+  },
+  {
+   "type": "Alex"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "tap": "Continue"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "tap": "Run consistently"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "tap": "Continue"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "tap": "Sunday"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "tap": "Continue"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "tap": "About 10 minutes"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "tap": "Continue"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "tap": "Not sure"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "tap": "Continue"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "tap": "Miles"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "tap": "Continue"
+  },
+  {
+   "waitFor": "Start my plan",
+   "timeout": 5000
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "tap": "Start my plan"
+  },
+  {
+   "waitFor": "Start run",
+   "timeout": 6000
+  },
+  {
+   "wait": 2000
+  }
+ ]
+}
