@@ -73,7 +73,7 @@ export function SheetHost({ children }: { children: ReactNode }) {
             ) : (
               <BlurView intensity={8} tint={C.blur} style={StyleSheet.absoluteFill} />
             )}
-            <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: C.scrim }]} onPress={close} accessibilityLabel="Close" />
+            <Pressable style={[StyleSheet.absoluteFill, Platform.OS !== 'web' && { backgroundColor: C.scrim }]} onPress={close} accessibilityLabel="Close" />
           </Animated.View>
           <Animated.View
             {...pan.panHandlers}
