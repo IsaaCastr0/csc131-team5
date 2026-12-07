@@ -358,7 +358,7 @@ function Segmented<V extends string>({ value, options, onChange, width }: { valu
               borderRadius: 999,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: selected ? (C.scheme === 'dark' ? C.fill2 : C.card) : 'transparent',
+              backgroundColor: selected ? (C.scheme === 'dark' ? C.line2 : C.card) : 'transparent',
               borderWidth: selected ? StyleSheet.hairlineWidth : 0,
               borderColor: C.line2,
             }}>

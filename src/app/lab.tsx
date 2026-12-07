@@ -276,7 +276,7 @@ function Choice({ selected, onPress, compact, children }: { selected: boolean; o
         justifyContent: 'center',
         paddingHorizontal: 7,
         paddingVertical: compact ? 0 : 8,
-        backgroundColor: selected ? (C.scheme === 'dark' ? C.fill2 : C.card) : 'transparent',
+        backgroundColor: selected ? (C.scheme === 'dark' ? C.line2 : C.card) : 'transparent',
         borderWidth: selected ? StyleSheet.hairlineWidth : 0,
         borderColor: C.line2,
       }}>
