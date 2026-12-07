@@ -17,17 +17,33 @@ function useWidth(): [number, (e: LayoutChangeEvent) => void] {
   return [w, (e) => setW(Math.round(e.nativeEvent.layout.width))];
 }
 
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
 /** Smooth path through points (Catmull-Rom to Bezier). */
 function smooth(pts: [number, number][]): string {
   if (pts.length < 2) return '';
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[i + 2] ?? p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+  const rounded = pts.map(([x, y]) => [round1(x), round1(y)] as [number, number]);
+  const q: [number, number][] = [rounded[0]];
+  for (let i = 1; i < rounded.length - 1; i++) {
+    const point = rounded[i];
+    const last = q[q.length - 1];
+    const dx = point[0] - last[0];
+    const dy = point[1] - last[1];
+    if (dx * dx + dy * dy >= 1) q.push(point);
+  }
+  const end = rounded[rounded.length - 1];
+  const last = q[q.length - 1];
+  if (end[0] !== last[0] || end[1] !== last[1]) q.push(end);
+  if (q.length < 2) return '';
+
+  let d = `M${q[0][0]},${q[0][1]}`;
+  for (let i = 0; i < q.length - 1; i++) {
+    const p0 = q[i - 1] ?? q[i];
+    const p1 = q[i];
+    const p2 = q[i + 1];
+    const p3 = q[i + 2] ?? p2;
+    const c1 = [round1(p1[0] + (p2[0] - p0[0]) / 6), round1(p1[1] + (p2[1] - p0[1]) / 6)];
+    const c2 = [round1(p2[0] - (p3[0] - p1[0]) / 6), round1(p2[1] - (p3[1] - p1[1]) / 6)];
     d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
   }
   return d;
@@ -233,10 +249,8 @@ export function RouteTrace({
   const surfaceBg = bg ?? (surface ? C.mapBg : undefined);
   const streets = useMemo(() => (surface && w > 0 ? streetGrid(w, height, C) : null), [C, height, surface, w]);
 
-  let d = '';
-  let s: [number, number] | undefined;
-  let e: [number, number] | undefined;
-  if (track.length >= 2 && w > 0) {
+  const trace = useMemo<{ d: string; s?: [number, number]; e?: [number, number] }>(() => {
+    if (track.length < 2 || w <= 0) return { d: '' };
     const lat0 = track[0][0];
     const k = Math.cos((lat0 * Math.PI) / 180);
     const xs = track.map((p) => p[1] * k);
@@ -249,11 +263,10 @@ export function RouteTrace({
     const scale = Math.min(Math.max(1, w - pad * 2) / (maxX - minX || 1e-9), Math.max(1, height - pad * 2) / (maxY - minY || 1e-9));
     const ox = (w - (maxX - minX) * scale) / 2;
     const oy = (height - (maxY - minY) * scale) / 2;
-    const P: [number, number][] = xs.map((x, i) => [ox + (x - minX) * scale, oy + (ys[i] - minY) * scale]);
-    d = smooth(P);
-    s = P[0];
-    e = P[P.length - 1];
-  }
+    const points: [number, number][] = xs.map((x, i) => [ox + (x - minX) * scale, oy + (ys[i] - minY) * scale]);
+    return { d: smooth(points), s: points[0], e: points[points.length - 1] };
+  }, [height, strokeWidth, surface, track, w]);
+  const { d, s, e } = trace;
 
   return (
     <View onLayout={fixedW ? undefined : onLayout} style={{ height, width: fixedW, backgroundColor: surfaceBg }}>

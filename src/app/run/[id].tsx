@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { FEEL_LABELS, paceFor } from '@/core/coach';
 import { fmtDate, fmtTimeOfDay } from '@/core/dates';
@@ -289,6 +289,7 @@ function ShareCard({ run }: { run: Run }) {
   const bg = dark ? C.shareDarkBg : style === 'light' ? C.shareLightBg : C.card;
   const fg = dark ? C.shareDarkInk : style === 'light' ? C.shareLightInk : C.ink;
   const muted = dark ? C.shareDarkGrey : style === 'light' ? C.shareLightGrey : C.grey;
+  const shareTrack = useMemo(() => trimEnds(run.track, 150), [run.track]);
   const [shared, setShared] = useState(false);
   return (
     <View>
@@ -304,7 +305,7 @@ function ShareCard({ run }: { run: Run }) {
           <T style={{ color: muted, fontSize: 13 }}>{fmtDate(run.startedAt)}</T>
         </Row>
         <View style={{ flex: 1, marginVertical: 8 }}>
-          <RouteTrace track={trimEnds(run.track, 150)} height={190} stroke={fg} strokeWidth={4} dots={false} />
+          <RouteTrace track={shareTrack} height={190} stroke={fg} strokeWidth={4} dots={false} />
         </View>
         <T style={{ color: fg, fontSize: 64, fontWeight: '800', letterSpacing: -3, lineHeight: 68, fontVariant: ['tabular-nums'] }}>
           {fmtDist(run.distanceM, u)}
