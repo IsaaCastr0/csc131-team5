@@ -59,7 +59,6 @@ export default function You() {
         label="Appearance"
         control={
           <Segmented
-            width={198}
             value={mode}
             onChange={setMode}
             options={[
@@ -74,7 +73,6 @@ export default function You() {
         label="Units"
         control={
           <Segmented
-            width={142}
             value={u}
             onChange={(units) => dispatch({ type: 'settingsChanged', patch: { units } })}
             options={[
@@ -341,10 +339,10 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Segmented<V extends string>({ value, options, onChange, width }: { value: V; options: readonly { value: V; label: string }[]; onChange: (v: V) => void; width: number }) {
+function Segmented<V extends string>({ value, options, onChange }: { value: V; options: readonly { value: V; label: string }[]; onChange: (v: V) => void }) {
   const C = useColors();
   return (
-    <View style={{ width, flexDirection: 'row', backgroundColor: C.fill, borderRadius: 999, padding: 3 }}>
+    <View style={{ flexDirection: 'row', flexShrink: 0, backgroundColor: C.fill, borderRadius: 999, padding: 3 }}>
       {options.map((o) => {
         const selected = value === o.value;
         return (
@@ -353,8 +351,9 @@ function Segmented<V extends string>({ value, options, onChange, width }: { valu
             onPress={() => onChange(o.value)}
             haptic={false}
             style={{
-              flex: 1,
+              flexShrink: 0,
               height: 32,
+              paddingHorizontal: 10,
               borderRadius: 999,
               alignItems: 'center',
               justifyContent: 'center',
