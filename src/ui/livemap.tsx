@@ -48,7 +48,7 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
   const plannedD = plannedPts.length > 2 ? toPath(plannedPts) : '';
   const runPts: Pt[] = frame ? [...track, ...(here ? [here] : [])].map(frame) : [];
   const ranD = frame && runPts.length > 1 ? toPath(runPts) : '';
-  const runDot = runPts.length && pathLength(runPts) < 28 ? runPts[0] : null;
+  const runDot = runPts.length && pathLength(runPts) < 28 ? { at: runPts[0], r: startDotRadius(runPts) } : null;
   const start = frame && (track[0] ?? planned?.[0]) ? frame((track[0] ?? planned![0]) as LatLng) : null;
   const dot = frame && (here ?? track[track.length - 1]) ? frame((here ?? track[track.length - 1]) as LatLng) : null;
 
@@ -72,12 +72,7 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
               <Path d={ranD} stroke={C.mapRoute} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             </>
           ) : null}
-          {runDot ? (
-            <>
-              <Circle cx={runDot[0]} cy={runDot[1]} r={4.5} fill={C.mapBg} />
-              <Circle cx={runDot[0]} cy={runDot[1]} r={2.25} fill={C.mapRoute} />
-            </>
-          ) : null}
+          {runDot ? <Circle cx={runDot.at[0]} cy={runDot.at[1]} r={runDot.r} fill={C.mapRoute} /> : null}
           {start ? <StartMark x={start[0]} y={start[1]} /> : null}
           <Rect x={0} y={0} width={w} height={h} fill="url(#vig)" />
         </Svg>
@@ -129,13 +124,19 @@ function StartMark({ x, y }: { x: number; y: number }) {
 
 /**
  * A GPS track can begin as one point or a sub-pixel line. The drawn route never
- * invents extra points; while the real trace is still tiny, the start gets the
- * same round mark a very short round-capped stroke would have.
+ * invents extra points; while the real trace is still tiny, the start gets a
+ * round mark just large enough to peek out from beneath the runner marker.
  */
 function pathLength(run: Pt[]) {
   let length = 0;
   for (let i = 1; i < run.length; i++) length += Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]);
   return length;
+}
+
+function startDotRadius(run: Pt[]) {
+  const end = run[run.length - 1];
+  const gap = Math.hypot(end[0] - run[0][0], end[1] - run[0][1]);
+  return Math.max(2.25, 10 - gap);
 }
 
 /** A quiet, made-up street map: a park, a river and a tilted street grid. */
