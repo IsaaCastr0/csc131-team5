@@ -107,7 +107,7 @@ export default function You() {
       {races.map((r, i) => {
         const locked = r.pro && !p.pro;
         return (
-          <RowShell key={r.label} minHeight={60} last={i === races.length - 1}>
+          <RowShell key={r.label} minHeight={64} last={i === races.length - 1}>
             <T style={{ flex: 1, fontSize: 16, fontWeight: '600' }}>{r.label}</T>
             {locked ? (
               <Press onPress={() => sheet.open(<Paywall />)} style={{ height: 30, borderRadius: 15, paddingHorizontal: 12, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}>
@@ -297,7 +297,7 @@ function RowShell({ children, onPress, last, minHeight = 60, accessibilityLabel 
 function SettingRow({ label, sub, value, control, onPress, chevron, danger, last }: { label: string; sub?: string; value?: string; control?: ReactNode; onPress?: () => void; chevron?: boolean; danger?: boolean; last?: boolean }) {
   const C = useColors();
   return (
-    <RowShell onPress={onPress} last={last} minHeight={sub ? 66 : 58} accessibilityLabel={label}>
+    <RowShell onPress={onPress} last={last} minHeight={64} accessibilityLabel={label}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T style={{ fontSize: 16, fontWeight: '600', color: danger ? C.danger : C.ink }} numberOfLines={1}>{label}</T>
         {sub ? <T style={{ color: C.grey, fontSize: 13, marginTop: 2 }} numberOfLines={1}>{sub}</T> : null}
@@ -320,7 +320,7 @@ function ToggleRow({ label, sub, on, onChange, last }: { label: string; sub: str
 function ValueRow({ label, value, sub, onPress, last }: { label: string; value: string; sub?: string | false; onPress?: false | (() => void); last?: boolean }) {
   const C = useColors();
   return (
-    <RowShell onPress={onPress || undefined} last={last} minHeight={60}>
+    <RowShell onPress={onPress || undefined} last={last} minHeight={64}>
       <T style={{ flex: 1, fontSize: 16, fontWeight: '600' }}>{label}</T>
       <View style={{ alignItems: 'flex-end' }}>
         <T style={{ fontWeight: '800', fontSize: 16, fontVariant: ['tabular-nums'] }}>{value}</T>

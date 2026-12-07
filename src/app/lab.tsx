@@ -120,7 +120,7 @@ export default function Lab() {
         <ChoiceTrack>
           {(['A', 'B'] as const).map((v) => (
             <Choice key={v} selected={variant === v} onPress={() => setVariant(v)}>
-              <T style={{ fontWeight: '800', fontSize: 15, color: variant === v ? C.ink : C.ink2 }}>{v === 'A' ? 'A: full setup' : 'B: quick start'}</T>
+              <T style={{ fontWeight: '800', fontSize: 15, color: variant === v ? C.ink : C.grey }}>{v === 'A' ? 'A: full setup' : 'B: quick start'}</T>
               <T style={{ fontSize: 12, marginTop: 3, color: C.grey, textAlign: 'center' }}>{v === 'A' ? '6 steps, then Today' : 'Goal, 1 question, run'}</T>
             </Choice>
           ))}
@@ -174,7 +174,7 @@ export default function Lab() {
                 setMode(m);
                 setGpsMode(m);
               }}>
-              <T style={{ fontWeight: '800', fontSize: 15, color: mode === m ? C.ink : C.ink2 }}>{GPS_MODES[m].label}</T>
+              <T style={{ fontWeight: '800', fontSize: 15, color: mode === m ? C.ink : C.grey }}>{GPS_MODES[m].label}</T>
               <T style={{ fontSize: 12, marginTop: 3, color: C.grey, textAlign: 'center', lineHeight: 16 }}>{GPS_MODES[m].blurb}</T>
             </Choice>
           ))}
