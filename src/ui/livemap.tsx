@@ -69,7 +69,7 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
               <Path d={ranD} stroke={C.mapRoute} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             </>
           ) : null}
-          {start ? <Circle cx={start[0]} cy={start[1]} r={5} fill={C.accent} stroke={C.mapBg} strokeWidth={2.5} /> : null}
+          {start ? <Circle cx={start[0]} cy={start[1]} r={5} fill={C.mapRoute} stroke={C.mapBg} strokeWidth={2.5} /> : null}
           <Rect x={0} y={0} width={w} height={h} fill="url(#vig)" />
         </Svg>
       )}

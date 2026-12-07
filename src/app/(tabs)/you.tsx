@@ -185,7 +185,7 @@ export default function You() {
           <T style={{ fontWeight: '600' }}>Appearance</T>
           <Row style={{ backgroundColor: C.fill, borderRadius: 999, padding: 3 }}>
             {(['system', 'light', 'dark'] as const).map((x) => (
-              <Press key={x} onPress={() => setMode(x)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: mode === x ? C.card : 'transparent' }}>
+              <Press key={x} onPress={() => setMode(x)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: mode === x ? (C.scheme === 'dark' ? C.line2 : C.card) : 'transparent' }}>
                 <T style={{ fontWeight: '700', fontSize: 14, color: mode === x ? C.ink : C.grey }}>{x === 'system' ? 'System' : x === 'light' ? 'Light' : 'Dark'}</T>
               </Press>
             ))}
@@ -196,7 +196,7 @@ export default function You() {
           <T style={{ fontWeight: '600' }}>Units</T>
           <Row style={{ backgroundColor: C.fill, borderRadius: 999, padding: 3 }}>
             {(['mi', 'km'] as const).map((x) => (
-              <Press key={x} onPress={() => dispatch({ type: 'settingsChanged', patch: { units: x } })} style={{ paddingHorizontal: 16, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: u === x ? C.card : 'transparent' }}>
+              <Press key={x} onPress={() => dispatch({ type: 'settingsChanged', patch: { units: x } })} style={{ paddingHorizontal: 16, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: u === x ? (C.scheme === 'dark' ? C.line2 : C.card) : 'transparent' }}>
                 <T style={{ fontWeight: '700', fontSize: 14, color: u === x ? C.ink : C.grey }}>{x === 'mi' ? 'Miles' : 'Km'}</T>
               </Press>
             ))}
@@ -322,7 +322,7 @@ function Toggle({ label, sub, on, onChange }: { label: string; sub: string; on: 
         <T style={{ color: C.grey, fontSize: 13, marginTop: 1 }}>{sub}</T>
       </View>
       <View style={{ width: 51, height: 31, borderRadius: 16, backgroundColor: on ? C.good : C.fill2, padding: 2, alignItems: on ? 'flex-end' : 'flex-start' }}>
-        <View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: C.card, ...(C.shadow as object) } as object} />
+        <View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: C.scheme === 'dark' ? C.ink : C.card, ...(C.shadow as object) } as object} />
       </View>
     </Press>
   );
