@@ -273,7 +273,6 @@ export function RouteTrace({
   );
 }
 
-/** A few wide-spaced, tilted streets: enough to read as a map, not enough to become noise. */
 function streetGrid(w: number, h: number, C: Palette) {
   const r = rng(17);
   const tilt = 0.3;

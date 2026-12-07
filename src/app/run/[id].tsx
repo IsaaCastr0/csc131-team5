@@ -239,7 +239,6 @@ function Section({ title, detail, first, children }: { title: string; detail?: s
   );
 }
 
-/** Exact split paces, compressed to thin horizontal bars with only the fastest in clay. */
 function SplitBars({ run, u }: { run: Run; u: Units }) {
   const C = useColors();
   const sp = splits(run.cum, unitMeters(u));
@@ -256,15 +255,21 @@ function SplitBars({ run, u }: { run: Run; u: Units }) {
         const pace = paces[i];
         const normalized = slowest === fastest ? 0.5 : Math.min(1, Math.max(0, (slowest - pace) / (slowest - fastest)));
         const ratio = 0.68 + 0.32 * normalized;
-        const isFastest = s.distanceM >= unit * 0.99 && pace === fastest;
-        const label = s.distanceM < unit * 0.99 ? fmtDist(s.distanceM, u, 1) : String(i + 1);
+        const fullSplit = s.distanceM >= unit * 0.99;
+        const showBar = fullSplit || !fullPaces.length;
+        const isFastest = fullSplit && pace === fastest;
+        const label = fullSplit ? String(i + 1) : fmtDist(s.distanceM, u, 1);
         return (
           <View key={i} accessibilityLabel={`Split ${label}, ${fmtPace(pace, u)} per ${u === 'mi' ? 'mile' : 'kilometer'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 18 }}>
             <T style={{ color: C.grey, width: 24, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{label}</T>
             <View style={{ flex: 1, height: 12, justifyContent: 'center' }}>
-              <View style={{ width: `${ratio * 100}%`, height: 4, borderRadius: 2, backgroundColor: isFastest ? C.accent : C.grey2, opacity: isFastest ? 1 : 0.62 }} />
+              {showBar ? (
+                <View style={{ width: `${ratio * 100}%`, height: 4, borderRadius: 2, backgroundColor: isFastest ? C.accent : C.grey2, opacity: isFastest ? 1 : 0.62 }} />
+              ) : (
+                <View style={{ width: 34, height: 3, borderRadius: 2, backgroundColor: C.grey2, opacity: 0.42 }} />
+              )}
             </View>
-            <T style={{ color: isFastest ? C.accentInk : C.ink2, fontWeight: isFastest ? '700' : '500', width: 46, textAlign: 'right', fontSize: 13.5, fontVariant: ['tabular-nums'] }}>{fmtPace(pace, u)}</T>
+            <T style={{ color: isFastest ? C.accentInk : fullSplit ? C.ink2 : C.grey, fontWeight: isFastest ? '700' : '500', width: 46, textAlign: 'right', fontSize: 13.5, fontVariant: ['tabular-nums'] }}>{fmtPace(pace, u)}</T>
           </View>
         );
       })}
