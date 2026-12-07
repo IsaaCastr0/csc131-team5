@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { ReactNode, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ReactNode, useRef, useState } from 'react';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { raceEstimates, records } from '@/core/coach';
 import { fmtMonthYear, fmtShortDate } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtHours, fmtPace } from '@/core/format';
@@ -276,14 +276,37 @@ function Hairline({ inset = 18 }: { inset?: number }) {
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: C.line, marginLeft: inset }} />;
 }
 
-function RowShell({ children, onPress, last, minHeight = 60, separatorInset = 18, accessibilityLabel }: { children: ReactNode; onPress?: false | (() => void); last?: boolean; minHeight?: number; separatorInset?: number; accessibilityLabel?: string }) {
+const APressable = Animated.createAnimatedComponent(Pressable);
+
+function RowPress({ onPress, style, children, scale = 0.97, accessibilityLabel, accessibilityRole = 'button', accessibilityState }: { onPress: () => void; style?: StyleProp<ViewStyle>; children: ReactNode; scale?: number; accessibilityLabel?: string; accessibilityRole?: 'button' | 'switch'; accessibilityState?: { checked?: boolean } }) {
+  const s = useRef(new Animated.Value(1)).current;
+  const to = (v: number) => Animated.spring(s, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 40, bounciness: 6 }).start();
+  return (
+    <APressable
+      accessibilityRole={accessibilityRole}
+      accessibilityState={accessibilityState}
+      aria-checked={accessibilityState?.checked}
+      accessibilityLabel={accessibilityLabel}
+      onPressIn={() => to(scale)}
+      onPressOut={() => to(1)}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={[style, { transform: [{ scale: s }] }]}>
+      {children}
+    </APressable>
+  );
+}
+
+function RowShell({ children, onPress, last, minHeight = 60, separatorInset = 18, accessibilityLabel, accessibilityRole, accessibilityState }: { children: ReactNode; onPress?: false | (() => void); last?: boolean; minHeight?: number; separatorInset?: number; accessibilityLabel?: string; accessibilityRole?: 'button' | 'switch'; accessibilityState?: { checked?: boolean } }) {
   const style = { minHeight, paddingHorizontal: 18, paddingVertical: 9, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 };
   return (
     <View>
       {onPress ? (
-        <Press onPress={onPress} accessibilityLabel={accessibilityLabel} style={style} scale={0.99}>
+        <RowPress onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole} accessibilityState={accessibilityState} style={style} scale={0.99}>
           {children}
-        </Press>
+        </RowPress>
       ) : (
         <View style={style}>{children}</View>
       )}
@@ -292,10 +315,10 @@ function RowShell({ children, onPress, last, minHeight = 60, separatorInset = 18
   );
 }
 
-function SettingRow({ label, sub, value, control, onPress, chevron, danger, last }: { label: string; sub?: string; value?: string; control?: ReactNode; onPress?: () => void; chevron?: boolean; danger?: boolean; last?: boolean }) {
+function SettingRow({ label, sub, value, control, onPress, chevron, danger, last, accessibilityRole, accessibilityState }: { label: string; sub?: string; value?: string; control?: ReactNode; onPress?: () => void; chevron?: boolean; danger?: boolean; last?: boolean; accessibilityRole?: 'button' | 'switch'; accessibilityState?: { checked?: boolean } }) {
   const C = useColors();
   return (
-    <RowShell onPress={onPress} last={last} minHeight={64} accessibilityLabel={label}>
+    <RowShell onPress={onPress} last={last} minHeight={64} accessibilityLabel={label} accessibilityRole={accessibilityRole} accessibilityState={accessibilityState}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T style={{ fontSize: 16, fontWeight: '600', color: danger ? C.danger : C.ink }} numberOfLines={1}>{label}</T>
         {sub ? <T style={{ color: C.grey, fontSize: 13, marginTop: 2 }} numberOfLines={1}>{sub}</T> : null}
@@ -312,7 +335,7 @@ function SettingRow({ label, sub, value, control, onPress, chevron, danger, last
 }
 
 function ToggleRow({ label, sub, on, onChange, last }: { label: string; sub: string; on: boolean; onChange: (v: boolean) => void; last?: boolean }) {
-  return <SettingRow label={label} sub={sub} control={<Switch on={on} />} onPress={() => onChange(!on)} last={last} />;
+  return <SettingRow label={label} sub={sub} control={<Switch on={on} />} onPress={() => onChange(!on)} last={last} accessibilityRole="switch" accessibilityState={{ checked: on }} />;
 }
 
 function ValueRow({ label, value, sub, onPress, last }: { label: string; value: string; sub?: string | false; onPress?: false | (() => void); last?: boolean }) {
