@@ -186,12 +186,14 @@ export default function RunSummary() {
             </Section>
           )}
 
-          <View style={{ marginTop: 32 }}>
-            <Button label="Done" onPress={close} />
-            <Press onPress={() => router.push({ pathname: '/warmup', params: { mode: 'cooldown' } })} style={{ alignSelf: 'center', marginTop: 12, paddingHorizontal: 16, paddingVertical: 10 }} accessibilityLabel="Cool down">
+          <Row style={{ justifyContent: 'space-between', marginTop: 32, paddingHorizontal: 2 }}>
+            <Press onPress={() => router.push({ pathname: '/warmup', params: { mode: 'cooldown' } })} style={{ paddingHorizontal: 10, paddingVertical: 10 }} accessibilityLabel="Cool down">
               <T style={{ color: C.ink2, fontWeight: '600' }}>Cool down</T>
             </Press>
-          </View>
+            <Press onPress={close} style={{ paddingHorizontal: 10, paddingVertical: 10 }} accessibilityLabel="Done">
+              <T style={{ fontWeight: '700' }}>Done</T>
+            </Press>
+          </Row>
 
           <View style={{ alignItems: 'center', marginTop: 24, paddingBottom: 8 }}>
             {confirmDelete ? (
@@ -242,16 +244,20 @@ function SplitBars({ run, u }: { run: Run; u: Units }) {
   const C = useColors();
   const sp = splits(run.cum, unitMeters(u));
   const paces = sp.map((s) => s.movingS / (s.distanceM / 1000));
-  const fastest = Math.min(...paces);
-  const slowest = Math.max(...paces);
+  const unit = unitMeters(u);
+  const fullPaces = sp.filter((s) => s.distanceM >= unit * 0.99).map((s) => s.movingS / (s.distanceM / 1000));
+  const ranked = fullPaces.length ? fullPaces : paces;
+  const fastest = Math.min(...ranked);
+  const slowest = Math.max(...ranked);
 
   return (
     <View style={{ gap: 7 }}>
       {sp.map((s, i) => {
         const pace = paces[i];
-        const ratio = slowest === fastest ? 0.78 : 0.34 + 0.66 * ((slowest - pace) / (slowest - fastest));
-        const isFastest = pace === fastest;
-        const label = s.distanceM < unitMeters(u) * 0.99 ? fmtDist(s.distanceM, u, 1) : String(i + 1);
+        const normalized = slowest === fastest ? 0.5 : Math.min(1, Math.max(0, (slowest - pace) / (slowest - fastest)));
+        const ratio = 0.68 + 0.32 * normalized;
+        const isFastest = s.distanceM >= unit * 0.99 && pace === fastest;
+        const label = s.distanceM < unit * 0.99 ? fmtDist(s.distanceM, u, 1) : String(i + 1);
         return (
           <View key={i} accessibilityLabel={`Split ${label}, ${fmtPace(pace, u)} per ${u === 'mi' ? 'mile' : 'kilometer'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 18 }}>
             <T style={{ color: C.grey, width: 24, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{label}</T>
@@ -297,7 +303,7 @@ function ShareCard({ run }: { run: Run }) {
         </View>
         <T style={{ color: fg, fontSize: 64, fontWeight: '800', letterSpacing: -3, lineHeight: 68, fontVariant: ['tabular-nums'] }}>
           {fmtDist(run.distanceM, u)}
-          <T style={{ color: fg, fontSize: 22, fontWeight: '700' }}>{` ${u}`}</T>
+          <T style={{ color: fg, fontSize: 20, fontWeight: '700', letterSpacing: -0.2 }}>{`  ${u}`}</T>
         </T>
         <Row style={{ gap: 18, marginTop: 6 }}>
           <T style={{ color: fg, fontWeight: '700', fontSize: 16, fontVariant: ['tabular-nums'] }}>{fmtDuration(run.movingS)}</T>

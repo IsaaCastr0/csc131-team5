@@ -263,8 +263,8 @@ export function RouteTrace({
           {d ? <Path d={d} stroke={lineColor} strokeWidth={strokeWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
           {dots && s && e && (
             <>
-              <Circle cx={s[0]} cy={s[1]} r={Math.max(4, strokeWidth * 1.8)} fill={C.accent} stroke={surfaceBg ?? C.card} strokeWidth={2} />
               <Circle cx={e[0]} cy={e[1]} r={Math.max(3.5, strokeWidth * 1.45)} fill={lineColor} stroke={surfaceBg ?? C.card} strokeWidth={2} />
+              <Circle cx={s[0]} cy={s[1]} r={Math.max(4, strokeWidth * 1.8)} fill={C.accent} stroke={surfaceBg ?? C.card} strokeWidth={2} />
             </>
           )}
         </Svg>
