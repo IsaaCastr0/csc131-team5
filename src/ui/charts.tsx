@@ -17,6 +17,14 @@ function useWidth(): [number, (e: LayoutChangeEvent) => void] {
   return [w, (e) => setW(Math.round(e.nativeEvent.layout.width))];
 }
 
+function areaDomain(values: number[]): [number, number] {
+  const max = Math.max(...values, 0);
+  const min = Math.min(...values, 0);
+  const roughSpan = max - min || Math.max(Math.abs(max), 0.0001);
+  const floor = Math.max(max * 1.02, 0.0001);
+  return [min, Math.max(floor, max + roughSpan * 0.08)];
+}
+
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** Smooth path through points (Catmull-Rom to Bezier). */
@@ -60,10 +68,7 @@ export function AreaChart({ values, height = 84, dots = false, labels, style }: 
   const top = 8;
   const base = height - labelH - 4;
   const plot = Math.max(1, base - top);
-  const max = Math.max(...values, 0);
-  const min = Math.min(...values, 0);
-  const roughSpan = max - min || Math.max(Math.abs(max), 1);
-  const domainMax = Math.max(1, max + roughSpan * 0.08);
+  const [min, domainMax] = areaDomain(values);
   const span = domainMax - min || 1;
   const pad = dots ? 12 : 1;
   const pts: [number, number][] = values.map((v, i) => [
