@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { rng } from '../core/demo';
 import type { LatLng } from '../core/types';
 import { useColors } from './appearance';
@@ -71,7 +71,7 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
               <Path d={ranD} stroke={C.mapRoute} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             </>
           ) : null}
-          {start ? <Path d={diamond(start)} fill={C.mapRoute} stroke={C.mapBg} strokeWidth={1.6} strokeLinejoin="round" /> : null}
+          {start ? <StartMark x={start[0]} y={start[1]} /> : null}
           <Rect x={0} y={0} width={w} height={h} fill="url(#vig)" />
         </Svg>
       )}
@@ -110,14 +110,19 @@ function toPath(pts: Pt[]) {
   return pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
 }
 
-function diamond([x, y]: Pt) {
-  const r = 7.5;
-  return `M${x.toFixed(1)},${(y - r).toFixed(1)} L${(x + r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} L${(x - r).toFixed(1)},${y.toFixed(1)} Z`;
+function StartMark({ x, y }: { x: number; y: number }) {
+  const C = useColors();
+  return (
+    <>
+      <Path d={`M${x.toFixed(1)},${(y - 2).toFixed(1)} L${x.toFixed(1)},${(y - 10).toFixed(1)}`} stroke={C.mapRoute} strokeWidth={2} strokeLinecap="round" />
+      <Circle cx={x} cy={y - 14} r={4.8} fill={C.mapBg} stroke={C.mapRoute} strokeWidth={2.2} />
+    </>
+  );
 }
 
 /**
  * GPS tracks start as a point, which makes the ink route invisible just when the
- * runner most needs confirmation. Give a tiny trace a 14 pt tail, in the direction
+ * runner most needs confirmation. Give a tiny trace a 28 pt tail, in the direction
  * of travel when we know it, without changing the underlying track data.
  */
 function visibleRunPath(run: Pt[], planned: Pt[]): Pt[] {
@@ -125,15 +130,15 @@ function visibleRunPath(run: Pt[], planned: Pt[]): Pt[] {
     if (!run.length) return run;
     const end = run[run.length - 1];
     const d = direction(end, end, planned);
-    const tail: Pt = [end[0] - d[0] * 14, end[1] - d[1] * 14];
+    const tail: Pt = [end[0] - d[0] * 28, end[1] - d[1] * 28];
     return [tail, end];
   }
   let length = 0;
   for (let i = 1; i < run.length; i++) length += Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]);
-  if (length >= 14) return run;
+  if (length >= 28) return run;
   const end = run[run.length - 1];
   const d = direction(run[0], end, planned);
-  const tail: Pt = [end[0] - d[0] * 14, end[1] - d[1] * 14];
+  const tail: Pt = [end[0] - d[0] * 28, end[1] - d[1] * 28];
   return [tail, end];
 }
 
