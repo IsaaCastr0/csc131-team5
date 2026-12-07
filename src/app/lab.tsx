@@ -121,7 +121,7 @@ export default function Lab() {
           {(['A', 'B'] as const).map((v) => (
             <Choice key={v} selected={variant === v} onPress={() => setVariant(v)}>
               <T style={{ fontWeight: variant === v ? '800' : '600', fontSize: 15, color: variant === v ? C.ink : C.grey }}>{v === 'A' ? 'A: full setup' : 'B: quick start'}</T>
-              <T style={{ fontSize: 12, marginTop: 3, color: C.grey, textAlign: 'center' }}>{v === 'A' ? '6 steps, then Today' : 'Goal, 1 question, run'}</T>
+              <T style={{ fontSize: 12, marginTop: 3, color: C.grey, textAlign: 'center' }}>{v === 'A' ? '8 screens, then Today' : 'Goal, 1 question, run'}</T>
             </Choice>
           ))}
         </ChoiceTrack>
