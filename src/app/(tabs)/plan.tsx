@@ -280,7 +280,7 @@ function compactStepAmount(step: Step): string {
     if (step.distanceM % 1000 === 0) return `${step.distanceM / 1000}K`;
     return String(Math.round(step.distanceM));
   }
-  if (step.durationS) return step.durationS < 120 ? `${step.durationS}s` : String(Math.round(step.durationS / 60));
+  if (step.durationS) return step.durationS < 120 ? `${step.durationS}s` : `${Math.round(step.durationS / 60)} min`;
   return 'open';
 }
 
