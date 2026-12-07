@@ -261,10 +261,10 @@ function SplitBars({ run, u }: { run: Run; u: Units }) {
         const fullSplit = s.distanceM >= unit * 0.99;
         const showBar = fullSplit || !fullPaces.length;
         const isFastest = fullSplit && pace === fastest;
-        const label = fullSplit ? String(i + 1) : fmtDist(s.distanceM, u, 1);
+        const label = fullSplit ? String(i + 1) : fmtDist(s.distanceM, u, 2);
         return (
           <View key={i} accessibilityLabel={`Split ${label}, ${fmtPace(pace, u)} per ${u === 'mi' ? 'mile' : 'kilometer'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 18 }}>
-            <T style={{ color: C.grey, width: 24, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{label}</T>
+            <T style={{ color: C.grey, width: 32, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{label}</T>
             <View style={{ flex: 1, height: 12, justifyContent: 'center' }}>
               {showBar ? (
                 <View style={{ width: `${ratio * 100}%`, height: 4, borderRadius: 2, backgroundColor: isFastest ? C.accent : C.quiet }} />
