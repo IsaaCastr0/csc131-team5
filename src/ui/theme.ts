@@ -129,15 +129,3 @@ export const serif = (process.env.EXPO_OS === 'web'
 
 // Large numbers: tabular so digits do not jump while they change.
 export const num = { fontVariant: ['tabular-nums'] } as object;
-
-/** @deprecated Old static palette. Being replaced by useColors(); delete when nothing imports it. */
-export const C = {
-  bg: '#F2F2F4', card: '#FFFFFF', ink: '#0B0B0C', ink2: '#3A3A3C', grey: '#8E8E93', grey2: '#AEAEB2',
-  line: '#E5E5EA', fill: '#EDEDF0', fill2: '#E2E2E6', green: '#1FA45B', greenBg: '#E3F6EA', blue: '#0A84FF',
-  red: '#E5484D', amber: '#F5A524', night: '#000000', night2: '#151517', night3: '#232326', nightGrey: '#8D8D93',
-  lime: '#3BE07B',
-};
-/** @deprecated use useColors().shadow */
-export const shadow = light.shadow;
-/** @deprecated use useColors().shadowFloat */
-export const shadowFloat = light.shadowFloat;
