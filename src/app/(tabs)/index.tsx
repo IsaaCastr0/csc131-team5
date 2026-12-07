@@ -217,9 +217,9 @@ export default function Home() {
             </View>
           </Press>
 
-          {currentWeek ? (
-            <View style={styles.section}>
-              <SectionHead title="This week" meta={`Week ${currentWeek.week + 1} of ${currentWeek.weeks}`} />
+          <View style={styles.section}>
+            <SectionHead title="This week" meta={currentWeek ? `Week ${currentWeek.week + 1} of ${currentWeek.weeks}` : undefined} />
+            {currentWeek ? (
               <View style={styles.weekDays}>
                 {currentWeek.keys.map((k) => {
                   const s = currentWeek.sessions.find((x) => x.date === k);
@@ -249,15 +249,15 @@ export default function Home() {
                   );
                 })}
               </View>
-              <Press onPress={() => openStat('week')} scale={pressScale} accessibilityLabel="This week summary" style={styles.weekChart}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <T style={styles.chartCaption}>{`Daily distance · ${fmtDist(d.weekTotal, u, 1)} ${u}`}</T>
-                  <Delta value={d.weekDelta} />
-                </Row>
-                <Bars values={dayValues} labels={MON_FIRST.map((x) => WEEKDAY_LETTER[x])} highlight={d.todayIndex} height={76} compact fmt={(v) => (v > 0 ? v.toFixed(1) : '')} style={{ marginTop: 8 }} />
-              </Press>
-            </View>
-          ) : null}
+            ) : null}
+            <Press onPress={() => openStat('week')} scale={pressScale} accessibilityLabel="This week summary" style={styles.weekChart}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T style={styles.chartCaption}>{`Daily distance · ${fmtDist(d.weekTotal, u, 1)} ${u}`}</T>
+                <Delta value={d.weekDelta} />
+              </Row>
+              <Bars values={dayValues} labels={MON_FIRST.map((x) => WEEKDAY_LETTER[x])} highlight={d.todayIndex} height={76} compact fmt={(v) => (v > 0 ? v.toFixed(1) : '')} style={{ marginTop: 8 }} />
+            </Press>
+          </View>
 
           <Press onPress={() => openStat('distance')} scale={pressScale} accessibilityLabel="Distance trend" style={styles.section}>
             <SectionHead title="Distance trend" meta={`${fmtDist(d.weekly.reduce((a, b) => a + b, 0), u, 1)} ${u} · 8 weeks`} />
