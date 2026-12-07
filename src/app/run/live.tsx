@@ -200,6 +200,9 @@ export default function LiveRun() {
   const top = frame.insets.top + 8;
   const bottom = frame.insets.bottom + 18;
   const wrap = frame.mode === 'web' ? { maxWidth: 520, width: '100%' as const, alignSelf: 'center' as const } : undefined;
+  const compact = frame.height < 740;
+  const showMap = frame.height >= 560;
+  const mapHeight = Math.min(compact ? 220 : 280, frame.height * (compact ? 0.3 : 0.34));
 
   // ───────── ready
   if (!L) {
@@ -286,7 +289,6 @@ export default function LiveRun() {
           : 'Lacey: no target, just run.';
   const phaseLabel = L.phase === 'autopaused' ? 'AUTO-PAUSED' : paused ? 'PAUSED' : 'RUNNING';
   const paceCaption = step?.pace ? `min / ${u} · target ${fmtPaceRange(step.pace, u)}` : `min / ${u}${L.avgPace ? ` · avg ${fmtPace(L.avgPace, u)}` : ''}`;
-  const mapHeight = Math.max(176, Math.min(280, frame.height * 0.34));
   const mapStats = [demo ? `${bodyStats.hr} bpm` : '', `${bodyStats.kcal} kcal`, demo && bodyStats.cadence ? `${bodyStats.cadence} spm` : ''].filter(Boolean);
   const paceSec = L.pace ?? (paused ? L.avgPace : undefined);
   const paceText = paceSec && isFinite(paceSec) && paceSec <= 3600 ? fmtPace(paceSec, u) : '—';
@@ -308,20 +310,20 @@ export default function LiveRun() {
           <GpsPill demo={demo} speed={speed} fix={null} quality={L.gps} note={gpsHow === 'foreground' ? 'stops if locked' : undefined} />
         </View>
 
-        <View style={styles.metrics}>
+        <View style={[styles.metrics, compact && styles.metricsCompact]}>
           <T style={styles.eyebrow}>CURRENT PACE</T>
-          <T style={[styles.heroPace, (paused || paceText === '—') && { color: C.grey }]} accessibilityLabel={`Pace ${paceText} per ${u}`}>
+          <T style={[styles.heroPace, compact && styles.heroPaceCompact, (paused || paceText === '—') && { color: C.grey }]} accessibilityLabel={`Pace ${paceText} per ${u}`}>
             {paceText}
           </T>
           <T style={styles.paceCaption} numberOfLines={1}>{paceCaption}</T>
-          <View style={styles.statsRow}>
-            <RunStat label={u === 'mi' ? 'MILES' : 'KILOMETERS'} value={fmtDist(L.distanceM, u)} />
+          <View style={[styles.statsRow, compact && styles.statsRowCompact]}>
+            <RunStat label={u === 'mi' ? 'MILES' : 'KILOMETERS'} value={fmtDist(L.distanceM, u)} compact={compact} />
             <View style={styles.statDivider} />
-            <RunStat label="TIME" value={fmtDuration(L.movingS)} />
+            <RunStat label="TIME" value={fmtDuration(L.movingS)} compact={compact} />
           </View>
         </View>
 
-        <View style={styles.targetBlock}>
+        <View style={[styles.targetBlock, compact && styles.targetBlockCompact]}>
           <Row style={{ justifyContent: 'space-between' }}>
             <T style={styles.targetLabel} numberOfLines={1}>{stepLine}</T>
             <T style={styles.targetDetail}>{target.detail}</T>
@@ -329,34 +331,36 @@ export default function LiveRun() {
           <View style={styles.progressTrack}>
             <View style={[styles.progressFill, { width: `${target.progress * 100}%` }]} />
           </View>
-          <T style={[styles.coachLine, guidance && { color: guidance.color }]} numberOfLines={2}>{coachLine}</T>
+          <T style={[styles.coachLine, compact && styles.coachLineCompact, guidance && { color: guidance.color }]} numberOfLines={2}>{coachLine}</T>
         </View>
 
-        <View style={[styles.mapWrap, { height: mapHeight }]}>
-          <LiveMap planned={planned} track={runTrack} here={here} style={{ flex: 1 }} padTop={22} padBottom={48} />
-          {ghost && (
-            <Press onPress={() => !p.pro && sheet.open(<Paywall />)} style={styles.ghostChip} accessibilityLabel="Ghost run">
-              {p.pro ? (
-                <T style={[styles.ghostText, { color: ghost.delta === undefined ? C.grey : ghost.delta <= 0 ? C.goodInk : C.danger }]}>
-                  {ghost.delta === undefined ? 'Ghost' : `Ghost · ${fmtDelta(ghost.delta)} ${ghost.delta <= 0 ? 'ahead' : 'behind'}`}
-                </T>
-              ) : (
-                <>
-                  <T style={styles.ghostText}>Ghost</T>
-                  <Ionicons name="lock-closed" size={10} color={C.grey} />
-                </>
-              )}
-            </Press>
-          )}
-          <View style={styles.mapStatsWrap} pointerEvents="none">
-            <View style={styles.mapStats}>
-              {mapStats.map((s) => <T key={s} style={styles.mapStatText}>{s}</T>)}
+        {showMap ? (
+          <View style={[styles.mapWrap, compact && styles.mapWrapCompact, { height: mapHeight }]}>
+            <LiveMap planned={planned} track={runTrack} here={here} style={{ flex: 1 }} padTop={compact ? 16 : 22} padBottom={compact ? 40 : 48} />
+            {ghost && (
+              <Press onPress={() => !p.pro && sheet.open(<Paywall />)} style={styles.ghostChip} accessibilityLabel="Ghost run">
+                {p.pro ? (
+                  <T style={[styles.ghostText, { color: ghost.delta === undefined ? C.grey : ghost.delta <= 0 ? C.goodInk : C.danger }]}>
+                    {ghost.delta === undefined ? 'Ghost' : `Ghost · ${fmtDelta(ghost.delta)} ${ghost.delta <= 0 ? 'ahead' : 'behind'}`}
+                  </T>
+                ) : (
+                  <>
+                    <T style={styles.ghostText}>Ghost</T>
+                    <Ionicons name="lock-closed" size={10} color={C.grey} />
+                  </>
+                )}
+              </Press>
+            )}
+            <View style={styles.mapStatsWrap} pointerEvents="none">
+              <View style={styles.mapStats}>
+                {mapStats.map((s) => <T key={s} style={styles.mapStatText}>{s}</T>)}
+              </View>
             </View>
           </View>
-        </View>
+        ) : null}
 
         <View style={{ flex: 1 }} />
-        <View style={styles.controls}>
+        <View style={[styles.controls, compact && styles.controlsCompact]}>
           {paused ? (
             <View style={styles.controlRow}>
               <HoldButton onDone={() => finish()} />
@@ -472,11 +476,11 @@ function clamp(n: number) {
   return Math.min(1, Math.max(0, n));
 }
 
-function RunStat({ label, value }: { label: string; value: string }) {
+function RunStat({ label, value, compact }: { label: string; value: string; compact?: boolean }) {
   const styles = useStyles();
   return (
     <View style={styles.runStat}>
-      <T style={styles.statValue}>{value}</T>
+      <T style={[styles.statValue, compact && styles.statValueCompact]}>{value}</T>
       <T style={styles.statLabel}>{label}</T>
     </View>
   );
@@ -627,26 +631,34 @@ const useStyles = makeStyles((C) => ({
   runTitle: { color: C.ink, fontWeight: '700', fontSize: 15, maxWidth: '100%' },
   phaseRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   metrics: { alignItems: 'center', marginTop: 8 },
+  metricsCompact: { marginTop: 4 },
   heroPace: { color: C.ink, fontSize: 78, lineHeight: 84, fontWeight: '800', letterSpacing: -3.2, fontVariant: ['tabular-nums'], marginTop: 1 },
+  heroPaceCompact: { fontSize: 64, lineHeight: 70, letterSpacing: -2.6 },
   paceCaption: { color: C.grey, fontSize: 14, marginTop: 1, fontVariant: ['tabular-nums'] },
   statsRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', marginTop: 11 },
+  statsRowCompact: { marginTop: 7 },
   runStat: { flex: 1, alignItems: 'center' },
   statValue: { color: C.ink, fontSize: 34, lineHeight: 38, fontWeight: '800', letterSpacing: -1.3, fontVariant: ['tabular-nums'] },
+  statValueCompact: { fontSize: 29, lineHeight: 33, letterSpacing: -1.1 },
   statLabel: { color: C.grey, fontSize: 11, fontWeight: '700', letterSpacing: 1.2, marginTop: 2 },
   statDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: C.line, marginVertical: 3 },
   targetBlock: { marginTop: 10 },
+  targetBlockCompact: { marginTop: 6 },
   targetLabel: { flex: 1, color: C.ink2, fontSize: 12, fontWeight: '700', marginRight: 14 },
   targetDetail: { color: C.grey, fontSize: 12, fontVariant: ['tabular-nums'] },
   progressTrack: { height: 3, borderRadius: 2, backgroundColor: C.fill, marginTop: 8, overflow: 'hidden' },
   progressFill: { height: 3, borderRadius: 2, backgroundColor: C.accent },
   coachLine: { color: C.grey, fontSize: 15, lineHeight: 20, textAlign: 'center', marginTop: 9 },
-  mapWrap: { marginTop: 9, position: 'relative' },
+  coachLineCompact: { marginTop: 6 },
+  mapWrap: { marginTop: 9, position: 'relative', flexShrink: 1 },
+  mapWrapCompact: { marginTop: 7 },
   ghostChip: { position: 'absolute', top: 12, right: 12, minHeight: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: C.bar, paddingHorizontal: 10, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   ghostText: { fontWeight: '800', fontSize: 12, color: C.ink, fontVariant: ['tabular-nums'] },
   mapStatsWrap: { position: 'absolute', left: 0, right: 0, bottom: 11, alignItems: 'center' },
   mapStats: { flexDirection: 'row', alignItems: 'center', gap: 13, height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.bar },
   mapStatText: { color: C.ink2, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   controls: { paddingTop: 10 },
+  controlsCompact: { paddingTop: 8 },
   controlRow: { flexDirection: 'row', alignItems: 'center' },
   resumeControl: { flex: 1, marginLeft: 10 },
   finishBtn: { width: 132, height: 68, borderRadius: 34, backgroundColor: C.fill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
