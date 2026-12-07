@@ -83,7 +83,7 @@ export default function RunSummary() {
 
           {sp.length > 0 && (
             <Section title="Splits" detail={`per ${u === 'mi' ? 'mile' : 'kilometer'}`} first>
-              <SplitBars run={run} u={u} />
+              <SplitBars sp={sp} u={u} />
             </Section>
           )}
 
@@ -242,9 +242,8 @@ function Section({ title, detail, first, children }: { title: string; detail?: s
   );
 }
 
-function SplitBars({ run, u }: { run: Run; u: Units }) {
+function SplitBars({ sp, u }: { sp: ReturnType<typeof splits>; u: Units }) {
   const C = useColors();
-  const sp = splits(run.cum, unitMeters(u));
   const paces = sp.map((s) => s.movingS / (s.distanceM / 1000));
   const unit = unitMeters(u);
   const fullPaces = sp.filter((s) => s.distanceM >= unit * 0.99).map((s) => s.movingS / (s.distanceM / 1000));
