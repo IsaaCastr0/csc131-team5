@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { ComponentProps, ReactNode, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleProp, Text, TextProps, TextStyle, View, ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, createAnimatedComponent, Easing, runOnJS, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, createAnimatedComponent, Easing, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { makeStyles, useColors } from './appearance';
 import { font, R } from './theme';
 
@@ -199,7 +200,7 @@ export function CountUp({ value, format, style, duration = 900, delay = 0 }: { v
   useAnimatedReaction(
     () => Math.round(progress.value * (COUNT_FRAMES - 1)),
     (index, previous) => {
-      if (index !== previous) runOnJS(setStep)(index);
+      if (index !== previous) scheduleOnRN(setStep, index);
     },
     [progress],
   );

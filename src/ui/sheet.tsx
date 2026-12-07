@@ -1,7 +1,8 @@
 import { BlurView } from 'expo-blur';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, ReduceMotion, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { makeStyles, useColors } from './appearance';
 import { useFrame } from './frame';
 
@@ -65,7 +66,7 @@ export function SheetHost({ children }: { children: ReactNode }) {
     }
     const done = (finished?: boolean) => {
       'worklet';
-      if (finished) runOnJS(finishClose)(token);
+      if (finished) scheduleOnRN(finishClose, token);
     };
     progress.value = reduced ? withTiming(0, { duration: 140, reduceMotion: ReduceMotion.Never }, done) : withSpring(0, CLOSE_SPRING, done);
     // Never leave an invisible overlay blocking taps, even if the animation is interrupted.
