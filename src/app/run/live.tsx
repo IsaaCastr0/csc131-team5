@@ -33,9 +33,9 @@ export default function LiveRun() {
   const styles = useStyles();
   const p = state.profile!;
   const u = p.units;
-  const session = state.plan?.sessions.find((s) => s.id === params.sessionId);
+  const session = state.plan?.sessions.find((s) => s.id === (params.sessionId ?? state.active?.sessionId));
   const workout = WORKOUTS.find((w) => w.id === params.workoutId);
-  const steps: Step[] = session?.steps ?? workout?.steps ?? [];
+  const steps: Step[] = state.active?.steps ?? session?.steps ?? workout?.steps ?? [];
   const title = session?.title ?? workout?.title ?? 'Free run';
 
   const [count, setCount] = useState<number | null>(null);
@@ -280,10 +280,10 @@ export default function LiveRun() {
       : step
         ? step.next
           ? `Lacey: next up, ${step.next.toLowerCase()}`
-          : 'Lacey: final step. Keep it controlled.'
+          : 'Lacey: last step.'
         : L.stepsDone
           ? 'Lacey: session complete. Finish when you are ready.'
-          : 'Lacey: settle into an easy rhythm.';
+          : 'Lacey: no target, just run.';
   const phaseLabel = L.phase === 'autopaused' ? 'AUTO-PAUSED' : paused ? 'PAUSED' : 'RUNNING';
   const paceCaption = step?.pace ? `min / ${u} · target ${fmtPaceRange(step.pace, u)}` : `min / ${u}${L.avgPace ? ` · avg ${fmtPace(L.avgPace, u)}` : ''}`;
   const mapHeight = Math.max(176, Math.min(280, frame.height * 0.34));
@@ -517,6 +517,10 @@ function Countdown({ n }: { n: number }) {
       opacity.value = withTiming(1, { duration: 140 });
       scale.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
     }
+    return () => {
+      cancelAnimation(opacity);
+      cancelAnimation(scale);
+    };
   }, [n, reduced, opacity, scale]);
   const animated = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }));
   return (
