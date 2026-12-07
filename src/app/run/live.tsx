@@ -197,6 +197,9 @@ export default function LiveRun() {
 
   const activeTrack = state.active?.track;
   const runTrack = useMemo<LatLng[]>(() => (activeTrack ? activeTrack.map(([lat, lng]) => [lat, lng]) : []), [activeTrack]);
+  const hereLat = state.active?.last?.lat;
+  const hereLng = state.active?.last?.lng;
+  const here = useMemo<LatLng | undefined>(() => (hereLat === undefined || hereLng === undefined ? undefined : [hereLat, hereLng]), [hereLat, hereLng]);
   const top = frame.insets.top + 8;
   const bottom = frame.insets.bottom + 18;
   const wrap = frame.mode === 'web' ? { maxWidth: 520, width: '100%' as const, alignSelf: 'center' as const } : undefined;
@@ -271,7 +274,6 @@ export default function LiveRun() {
   const step = L.step;
   const guidance = paused ? undefined : L.guidance === 'on' ? { text: 'right on pace', color: C.goodInk } : L.guidance === 'fast' ? { text: 'ease off a touch', color: C.warn } : L.guidance === 'slow' ? { text: 'pick it up gently', color: C.warn } : undefined;
   const ghost = L.ghost;
-  const here = state.active?.last ? ([state.active.last.lat, state.active.last.lng] as LatLng) : undefined;
   const bodyStats = bodyStatsOf(L, hrRef);
   const target = targetFor(state, steps, L, u);
   const remaining = step ? remainingText(step, u) : '';
