@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { ComponentProps, ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleProp, Text, TextProps, TextStyle, View, ViewStyle } from 'react-native';
+import { ComponentProps, ReactNode, useEffect, useRef } from 'react';
+import { Platform, Pressable, StyleProp, Text, TextInput, TextProps, TextStyle, View, ViewStyle } from 'react-native';
+import Animated, { cancelAnimation, createAnimatedComponent, Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { makeStyles, useColors } from './appearance';
 import { font, R } from './theme';
 
@@ -18,12 +19,21 @@ export function T({ style, ...p }: TextProps & { style?: StyleProp<TextStyle> })
   return <Text {...p} style={[{ color: C.ink, fontSize: 15 }, font, style]} />;
 }
 
-const APressable = Animated.createAnimatedComponent(Pressable);
+const APressable = createAnimatedComponent(Pressable);
+const AnimatedTextInput = createAnimatedComponent(TextInput);
 
 /** A pressable that gently shrinks, like iOS cards. */
 export function Press({ onPress, style, children, scale = 0.97, haptic = true, disabled, accessibilityLabel }: { onPress?: () => void; style?: StyleProp<ViewStyle>; children: ReactNode; scale?: number; haptic?: boolean; disabled?: boolean; accessibilityLabel?: string }) {
-  const s = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.spring(s, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 40, bounciness: 6 }).start();
+  const reduced = useReducedMotion();
+  const pressed = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressed.value }] }), [pressed]);
+
+  useEffect(() => () => cancelAnimation(pressed), [pressed]);
+
+  const to = (v: number) => {
+    if (reduced) return;
+    pressed.value = withSpring(v, { duration: 170, dampingRatio: 1, overshootClamping: true });
+  };
   return (
     <APressable
       disabled={disabled}
@@ -35,7 +45,7 @@ export function Press({ onPress, style, children, scale = 0.97, haptic = true, d
         if (haptic) tap();
         onPress?.();
       }}
-      style={[style, { transform: [{ scale: s }] }]}>
+      style={[style, animatedStyle]}>
       {children}
     </APressable>
   );
@@ -144,21 +154,81 @@ const useStyles = makeStyles((C) => ({
 
 /** Content that fades up into place, staggered by `delay`. */
 export function FadeUp({ delay = 0, children, style }: { delay?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const a = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion();
+  const a = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
-    Animated.timing(a, { toValue: 1, duration: 560, delay, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
-  }, []);
-  return <Animated.View style={[style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }] }]}>{children}</Animated.View>;
+    if (reduced) {
+      a.value = 1;
+      return;
+    }
+    a.value = withDelay(delay, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) }));
+    return () => cancelAnimation(a);
+  }, [a, delay, reduced]);
+  const animatedStyle = useAnimatedStyle(
+    () => ({
+      opacity: a.value,
+      transform: [{ translateY: reduced ? 0 : (1 - a.value) * 18 }],
+    }),
+    [a, reduced],
+  );
+  return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>;
+}
+
+const COUNT_FRAMES = 24;
+
+function countFrames(from: number, to: number, format: (n: number) => string): string[] {
+  const frames: string[] = [];
+  for (let i = 0; i < COUNT_FRAMES; i++) {
+    const t = i / (COUNT_FRAMES - 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+    frames.push(format(from + (to - from) * eased));
+  }
+  frames[COUNT_FRAMES - 1] = format(to);
+  return frames;
 }
 
 /** A number that counts up to its value. */
 export function CountUp({ value, format, style, duration = 900, delay = 0 }: { value: number; format: (n: number) => string; style?: StyleProp<TextStyle>; duration?: number; delay?: number }) {
-  const [shown, setShown] = useState(0);
+  const C = useColors();
+  const reduced = useReducedMotion();
+  const initialFrames = useRef<string[] | null>(null);
+  if (initialFrames.current === null) initialFrames.current = countFrames(0, value, format);
+  const frames = useSharedValue(initialFrames.current);
+  const progress = useSharedValue(reduced ? 1 : 0);
+  const target = useRef(0);
+  const formatRef = useRef(format);
+  formatRef.current = format;
+
   useEffect(() => {
-    const a = new Animated.Value(0);
-    const id = a.addListener(({ value: v }) => setShown(v));
-    Animated.timing(a, { toValue: value, duration, delay, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => setShown(value));
-    return () => a.removeListener(id);
-  }, [value]);
-  return <T style={style}>{format(shown)}</T>;
+    const from = target.current;
+    target.current = value;
+    frames.value = countFrames(from, value, formatRef.current);
+    cancelAnimation(progress);
+    if (reduced) {
+      progress.value = 1;
+      return;
+    }
+    progress.value = 0;
+    progress.value = withDelay(delay, withTiming(1, { duration, easing: Easing.linear }));
+  }, [value, duration, delay, reduced, frames, progress]);
+
+  useEffect(() => () => cancelAnimation(progress), [progress]);
+
+  const animatedProps = useAnimatedProps(() => {
+    const all = frames.value;
+    const index = Math.max(0, Math.min(all.length - 1, Math.round(progress.value * (all.length - 1))));
+    const text = all[index] ?? all[all.length - 1] ?? '';
+    return { text, defaultValue: text };
+  }, [frames, progress]);
+
+  return (
+    <AnimatedTextInput
+      editable={false}
+      caretHidden
+      pointerEvents="none"
+      accessibilityLabel={format(value)}
+      animatedProps={animatedProps}
+      style={[{ color: C.ink, fontSize: 15, padding: 0, borderWidth: 0, backgroundColor: 'transparent' }, font, style]}
+    />
+  );
 }
