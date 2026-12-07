@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { planWeek, statusOf, type SessionStatus } from '@/core/coach';
 import { addDays, dayKey, daysBetween, fmtShortDate, MON_FIRST, WEEKDAY_SHORT } from '@/core/dates';
-import { WORKOUTS, type Level } from '@/core/library';
+import { WORKOUTS, type Level, type Workout } from '@/core/library';
 import { GOAL_INFO } from '@/core/planner';
 import type { Session, State, Step } from '@/core/types';
 import { useNow, useStore } from '@/state/store';
@@ -192,8 +193,10 @@ function PlanDetailsSheet({ state, now }: { state: State; now: number }) {
 
 function WorkoutLibrarySheet({ state, now }: { state: State; now: number }) {
   const C = useColors();
-  const sheet = useSheet();
+  const [selected, setSelected] = useState<Workout>();
   const levels: Level[] = ['Beginner', 'Intermediate', 'Advanced'];
+
+  if (selected) return <LibraryWorkoutSheet w={selected} state={state} now={now} onBack={() => setSelected(undefined)} />;
 
   return (
     <View>
@@ -208,7 +211,7 @@ function WorkoutLibrarySheet({ state, now }: { state: State; now: number }) {
             {WORKOUTS.filter((w) => w.level === level).map((w, i) => (
               <View key={w.id}>
                 {i > 0 && <Hairline />}
-                <Press onPress={() => sheet.open(<WorkoutSheet w={w} state={state} now={now} />)} scale={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
+                <Press onPress={() => setSelected(w)} scale={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '700', fontSize: 16 }}>{w.title}</T>
                   </View>
@@ -219,6 +222,19 @@ function WorkoutLibrarySheet({ state, now }: { state: State; now: number }) {
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+function LibraryWorkoutSheet({ w, state, now, onBack }: { w: Workout; state: State; now: number; onBack: () => void }) {
+  const C = useColors();
+  return (
+    <View>
+      <Press onPress={onBack} accessibilityLabel="Back to workout library" scale={0.96} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, paddingVertical: 6, paddingRight: 12, marginLeft: -6 }}>
+        <Ionicons name="chevron-back" size={16} color={C.grey} />
+        <T style={{ color: C.grey, fontSize: 13, fontWeight: '600' }}>Workout library</T>
+      </Press>
+      <WorkoutSheet w={w} state={state} now={now} />
     </View>
   );
 }
