@@ -288,6 +288,8 @@ export default function LiveRun() {
   const paceCaption = step?.pace ? `min / ${u} · target ${fmtPaceRange(step.pace, u)}` : `min / ${u}${L.avgPace ? ` · avg ${fmtPace(L.avgPace, u)}` : ''}`;
   const mapHeight = Math.max(176, Math.min(280, frame.height * 0.34));
   const mapStats = [demo ? `${bodyStats.hr} bpm` : '', `${bodyStats.kcal} kcal`, demo && bodyStats.cadence ? `${bodyStats.cadence} spm` : ''].filter(Boolean);
+  const paceSec = L.pace ?? (paused ? L.avgPace : undefined);
+  const paceText = paceSec && isFinite(paceSec) && paceSec <= 3600 ? fmtPace(paceSec, u) : '—';
 
   return (
     <View style={styles.screen}>
@@ -308,8 +310,8 @@ export default function LiveRun() {
 
         <View style={styles.metrics}>
           <T style={styles.eyebrow}>CURRENT PACE</T>
-          <T style={[styles.heroPace, paused && { color: C.grey }]} accessibilityLabel={`Pace ${fmtPace(L.pace ?? (paused ? L.avgPace : undefined), u)} per ${u}`}>
-            {fmtPace(L.pace ?? (paused ? L.avgPace : undefined), u)}
+          <T style={[styles.heroPace, (paused || paceText === '—') && { color: C.grey }]} accessibilityLabel={`Pace ${paceText} per ${u}`}>
+            {paceText}
           </T>
           <T style={styles.paceCaption} numberOfLines={1}>{paceCaption}</T>
           <View style={styles.statsRow}>
