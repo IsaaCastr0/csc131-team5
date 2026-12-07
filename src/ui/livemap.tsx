@@ -3,16 +3,18 @@ import { Animated, Easing, Platform, StyleProp, View, ViewStyle } from 'react-na
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { rng } from '../core/demo';
 import type { LatLng } from '../core/types';
-import { C } from './theme';
+import { useColors } from './appearance';
+import type { Palette } from './theme';
 
 type Pt = [number, number];
 
 /**
- * A dark, map-like card that draws the run live: the planned loop dashed,
- * the part you have run in glowing lime, and a pulsing dot where you are now.
+ * A quiet, map-like card that draws the run live: the planned loop dashed,
+ * the part you have run as one ink line, and a pulsing dot where you are now.
  * The streets and park are drawn, not fetched, so it works offline.
  */
 export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 26 }: { planned?: LatLng[]; track: LatLng[]; here?: LatLng; style?: StyleProp<ViewStyle>; padTop?: number; padBottom?: number }) {
+  const C = useColors();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const { w, h } = box;
 
@@ -38,7 +40,7 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
     return (p: LatLng): Pt => [w / 2 + (p[1] * k - cx) * scale, midY + (-p[0] - cy) * scale];
   }, [planned, track.length > 1, here !== undefined, w, h, padTop, padBottom]);
 
-  const streets = useMemo(() => (w && h ? drawStreets(w, h, !!(planned && planned.length > 2)) : null), [w, h, !!planned]);
+  const streets = useMemo(() => (w && h ? drawStreets(w, h, !!(planned && planned.length > 2), C) : null), [w, h, !!planned, C]);
 
   const plannedD = frame && planned && planned.length > 2 ? toPath(planned.map(frame)) : '';
   const ranD = frame && track.length > 1 ? toPath([...track, ...(here ? [here] : [])].map(frame)) : '';
@@ -47,27 +49,27 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
 
   return (
     <View
-      style={[{ borderRadius: 28, overflow: 'hidden', backgroundColor: '#0D0E10' }, style]}
+      style={[{ borderRadius: 28, overflow: 'hidden', backgroundColor: C.mapBg }, style]}
       onLayout={(e) => setBox({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })}>
       {w > 0 && h > 0 && (
         <Svg width={w} height={h} style={{ position: 'absolute' }}>
           <Defs>
             <RadialGradient id="vig" cx="50%" cy="50%" r="75%">
-              <Stop offset="0.55" stopColor="#0D0E10" stopOpacity="0" />
-              <Stop offset="1" stopColor="#0D0E10" stopOpacity="0.95" />
+              <Stop offset="0.55" stopColor={C.mapBg} stopOpacity="0" />
+              <Stop offset="1" stopColor={C.mapBg} stopOpacity="0.95" />
             </RadialGradient>
           </Defs>
           {streets}
-          {plannedD ? <Path d={plannedD + ' Z'} fill="#10251A" stroke="#10251A" strokeWidth={34} strokeLinejoin="round" /> : null}
-          {plannedD ? <Path d={plannedD} stroke="#FFFFFF" strokeOpacity={0.22} strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+          {plannedD ? <Path d={plannedD + ' Z'} fill={C.mapPlanned} fillOpacity={0.1} stroke={C.mapPlanned} strokeOpacity={0.16} strokeWidth={34} strokeLinejoin="round" /> : null}
+          {plannedD ? <Path d={plannedD} stroke={C.mapPlanned} strokeOpacity={0.75} strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
           {ranD ? (
             <>
-              <Path d={ranD} stroke={C.lime} strokeOpacity={0.14} strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <Path d={ranD} stroke={C.lime} strokeOpacity={0.3} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <Path d={ranD} stroke={C.lime} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d={ranD} stroke={C.mapRoute} strokeOpacity={0.14} strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d={ranD} stroke={C.mapRoute} strokeOpacity={0.3} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d={ranD} stroke={C.mapRoute} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             </>
           ) : null}
-          {start ? <Circle cx={start[0]} cy={start[1]} r={5} fill="#0D0E10" stroke="#fff" strokeWidth={2.5} /> : null}
+          {start ? <Circle cx={start[0]} cy={start[1]} r={5} fill={C.accent} stroke={C.mapBg} strokeWidth={2.5} /> : null}
           <Rect x={0} y={0} width={w} height={h} fill="url(#vig)" />
         </Svg>
       )}
@@ -77,6 +79,7 @@ export function LiveMap({ planned, track, here, style, padTop = 26, padBottom = 
 }
 
 function Pulse({ x, y }: { x: number; y: number }) {
+  const C = useColors();
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1600, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }));
@@ -85,8 +88,8 @@ function Pulse({ x, y }: { x: number; y: number }) {
   }, []);
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: x - 30, top: y - 30, width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={{ position: 'absolute', width: 60, height: 60, borderRadius: 30, backgroundColor: C.lime, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }) }] }} />
-      <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: C.lime, borderWidth: 3, borderColor: '#fff', boxShadow: '0px 0px 14px rgba(59,224,123,0.9)' } as object} />
+      <Animated.View style={{ position: 'absolute', width: 60, height: 60, borderRadius: 30, backgroundColor: C.accent, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.28, 0] }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }) }] }} />
+      <View style={[{ width: 18, height: 18, borderRadius: 9, backgroundColor: C.accent, borderWidth: 3, borderColor: C.mapBg }, C.shadow] as object} />
     </View>
   );
 }
@@ -96,7 +99,7 @@ function toPath(pts: Pt[]) {
 }
 
 /** A quiet, made-up street map: a park, a river and a tilted street grid. */
-function drawStreets(w: number, h: number, routePark: boolean) {
+function drawStreets(w: number, h: number, routePark: boolean, C: Palette) {
   const r = rng(7);
   const tilt = 0.32;
   const cos = Math.cos(tilt), sin = Math.sin(tilt);
@@ -116,10 +119,10 @@ function drawStreets(w: number, h: number, routePark: boolean) {
   const river = `M${-20},${h * 0.92} C${w * 0.3},${h * 0.78} ${w * 0.55},${h * 1.02} ${w + 20},${h * 0.86}`;
   return (
     <>
-      <Path d={lines.join(' ')} stroke="#1A1C1F" strokeWidth={2} fill="none" />
-      <Path d={major.join(' ')} stroke="#23262A" strokeWidth={5} fill="none" />
-      {!routePark && <Path d={park} fill="#0F1F16" stroke="#14281C" strokeWidth={1} />}
-      <Path d={river} stroke="#0E1A26" strokeWidth={22} fill="none" strokeLinecap="round" />
+      <Path d={lines.join(' ')} stroke={C.mapStreet} strokeWidth={2} fill="none" />
+      <Path d={major.join(' ')} stroke={C.mapStreet} strokeWidth={5} fill="none" />
+      {!routePark && <Path d={park} fill={C.mapPark} stroke={C.mapPlanned} strokeWidth={1} />}
+      <Path d={river} stroke={C.mapWater} strokeWidth={22} fill="none" strokeLinecap="round" />
     </>
   );
 }

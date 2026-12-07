@@ -36,6 +36,8 @@ const light = {
   mapStreet: '#FAF8F4',
   mapRoute: '#1B1A17',
   mapPlanned: '#A9A39A',
+  mapPark: '#DDE5DA', // quiet green space on the drawn map
+  mapWater: '#DDE4E4', // desaturated water on the drawn map
   // overlays and chrome
   scrim: 'rgba(27,26,23,0.32)',
   scrimStrong: 'rgba(247,244,239,0.94)', // full-screen countdown / lock
@@ -80,6 +82,8 @@ const dark: Palette = {
   mapStreet: '#2B2926',
   mapRoute: '#F2EFEA',
   mapPlanned: '#6B665E',
+  mapPark: '#242E25', // quiet green space on the drawn map
+  mapWater: '#202B2E', // desaturated water on the drawn map
   scrim: 'rgba(0,0,0,0.55)',
   scrimStrong: 'rgba(22,21,19,0.94)',
   bar: 'rgba(33,31,28,0.86)',
@@ -109,7 +113,7 @@ export const contrastPairs: [keyof Palette, keyof Palette, number][] = [
   ['goodInk', 'bg', 4.5], ['goodInk', 'card', 4.5], ['goodInk', 'goodBg', 4.5],
   ['good', 'bg', 3], ['good', 'card', 3],
   ['warn', 'bg', 4.5], ['warn', 'card', 4.5],
-  ['danger', 'bg', 4.5], ['danger', 'card', 4.5],
+  ['danger', 'bg', 4.5], ['danger', 'card', 4.5], ['onInk', 'danger', 4.5],
   ['mapRoute', 'mapBg', 4.5], ['mapRoute', 'mapStreet', 3],
 ];
 
