@@ -158,7 +158,7 @@ function FullSetup() {
               autoFocus
               value={name}
               onChangeText={setName}
-              placeholder="Runner"
+              placeholder="First name"
               placeholderTextColor={C.grey}
               autoCapitalize="words"
               autoCorrect={false}
