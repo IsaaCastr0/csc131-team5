@@ -24,6 +24,7 @@ import type {
 import { emptyState } from '@/core/types';
 import { lab } from '@/state/lab';
 import { useStore } from '@/state/store';
+import { useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import {
   Button,
@@ -37,7 +38,6 @@ import {
   tap,
 } from '@/ui/kit';
 import { DayPicker, stepsSummary } from '@/ui/sheets';
-import { C } from '@/ui/theme';
 
 const GOAL_ICONS: Record<Goal, IconName> = {
   faster: 'flash',
@@ -71,6 +71,7 @@ export default function Onboarding() {
 function FullSetup() {
   const { dispatch } = useStore();
   const frame = useFrame();
+  const C = useColors();
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
@@ -161,7 +162,7 @@ function FullSetup() {
               value={name}
               onChangeText={setName}
               placeholder="First name"
-              placeholderTextColor={C.grey2}
+              placeholderTextColor={C.grey}
               returnKeyType="next"
               onSubmitEditing={() => {
                 if (!name.trim()) {
@@ -331,7 +332,7 @@ function FullSetup() {
               width: 40,
               height: 40,
               borderRadius: 20,
-              backgroundColor: '#fff',
+              backgroundColor: C.card,
               alignItems: 'center',
               justifyContent: 'center',
             }}
@@ -377,6 +378,7 @@ function Welcome({
   onExplore: () => void;
 }) {
   const frame = useFrame();
+  const C = useColors();
 
   const anim = useRef(
     [...Array(30)].map(() => new Animated.Value(0))
@@ -428,7 +430,7 @@ function Welcome({
             justifyContent: 'center',
           }}
         >
-          <Ionicons name="pulse" size={19} color="#fff" />
+          <Ionicons name="pulse" size={19} color={C.onInk} />
         </View>
 
         <T
@@ -467,9 +469,9 @@ function Welcome({
                         flex: 1,
                         height: 21,
                         borderRadius: 11,
-                        backgroundColor: k === 1 ? C.ink : '#EBEBEE',
+                        backgroundColor: k === 1 ? C.ink : C.fill,
                         borderWidth: k === 2 ? 2.5 : k === 0 ? 1 : 0,
-                        borderColor: k === 2 ? C.blue : '#DCDCE0',
+                        borderColor: k === 2 ? C.accent : C.line,
                         opacity: a,
                         transform: [
                           {
@@ -541,6 +543,7 @@ function Step({
   disabled?: boolean;
 }) {
   const frame = useFrame();
+  const C = useColors();
 
   return (
     <View
@@ -613,6 +616,7 @@ function Option({
   title: string;
   sub: string;
 }) {
+  const C = useColors();
   return (
     <Press
       onPress={onPress}
@@ -622,7 +626,7 @@ function Option({
         gap: 14,
         padding: 16,
         borderRadius: 24,
-        backgroundColor: '#fff',
+        backgroundColor: C.card,
         borderWidth: 2.5,
         borderColor: on ? C.ink : 'transparent',
       }}
@@ -640,7 +644,7 @@ function Option({
         <Ionicons
           name={icon}
           size={22}
-          color={on ? '#fff' : C.ink}
+          color={on ? C.onInk : C.ink}
         />
       </View>
 
@@ -687,6 +691,7 @@ function Pill({
   label: string;
   onPress: () => void;
 }) {
+  const C = useColors();
   return (
     <Press
       onPress={onPress}
@@ -695,13 +700,13 @@ function Pill({
         paddingHorizontal: 18,
         borderRadius: 22,
         justifyContent: 'center',
-        backgroundColor: on ? C.ink : '#fff',
+        backgroundColor: on ? C.ink : C.card,
       }}
     >
       <T
         style={{
           fontWeight: '600',
-          color: on ? '#fff' : C.ink2,
+          color: on ? C.onInk : C.ink2,
         }}
       >
         {label}
@@ -718,6 +723,7 @@ function Preview({
   onStart: () => void;
 }) {
   const frame = useFrame();
+  const C = useColors();
   const now = Date.now();
 
   const base = fiveKFromAnswers(
@@ -865,6 +871,7 @@ function daysFromToday(now: number): number[] {
 function QuickStart() {
   const { dispatch } = useStore();
   const frame = useFrame();
+  const C = useColors();
   const [goal, setGoal] = useState<Goal | null>(null);
   const top = frame.insets.top + (frame.mode === 'web' ? 30 : 10);
   const days = daysFromToday(Date.now());
@@ -909,7 +916,7 @@ function QuickStart() {
           <>
             <Row style={{ gap: 10, marginTop: 14 }}>
               <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="pulse" size={19} color="#fff" />
+                <Ionicons name="pulse" size={19} color={C.onInk} />
               </View>
               <T style={{ fontSize: 19, fontWeight: '800', letterSpacing: -0.5 }}>Lace</T>
             </Row>
@@ -931,7 +938,7 @@ function QuickStart() {
                 lab.back();
                 setGoal(null);
               }}
-              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}
               accessibilityLabel="Back"
             >
               <Ionicons name="chevron-back" size={20} color={C.ink} />
@@ -941,7 +948,7 @@ function QuickStart() {
               <T style={{ color: C.grey, fontSize: 16, lineHeight: 22, marginTop: 8, marginBottom: 22 }}>Rough is fine. Tap one and today's run opens.</T>
               <View style={{ gap: 10 }}>
                 {NONSTOP.map(([v, l]) => (
-                  <Press key={v} onPress={() => start(v)} style={{ height: 56, borderRadius: 18, backgroundColor: '#fff', paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} accessibilityLabel={l}>
+                  <Press key={v} onPress={() => start(v)} style={{ height: 56, borderRadius: 18, backgroundColor: C.card, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} accessibilityLabel={l}>
                     <T style={{ fontSize: 17, fontWeight: '700' }}>{l}</T>
                     <Ionicons name="chevron-forward" size={18} color={C.grey2} />
                   </Press>

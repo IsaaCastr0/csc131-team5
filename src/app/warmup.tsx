@@ -7,14 +7,15 @@ import Svg, { Circle } from 'react-native-svg';
 import { COOLDOWN, WARMUP } from '@/core/library';
 import { useStore } from '@/state/store';
 import { markWarmed } from '@/state/warmed';
+import { useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { Button, Eyebrow, Press, Row, T, tap } from '@/ui/kit';
-import { C } from '@/ui/theme';
 
 /** Guided dynamic warm-up (or cool-down): one drill at a time with a timer and a spoken cue. */
 export default function Warmup() {
   const { state } = useStore();
   const frame = useFrame();
+  const C = useColors();
   const params = useLocalSearchParams<{ sessionId?: string; workoutId?: string; mode?: string }>();
   const cool = params.mode === 'cooldown';
   const drills = cool ? COOLDOWN : WARMUP;
@@ -54,17 +55,17 @@ export default function Warmup() {
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: frame.insets.top + 10, paddingBottom: frame.insets.bottom + 16, paddingHorizontal: 22 }}>
       <View style={{ flex: 1, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Press onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Close">
+          <Press onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Close">
             <Ionicons name="close" size={20} color={C.ink} />
           </Press>
           <Eyebrow>{cool ? 'Cool down' : 'Warm up'}</Eyebrow>
-          <Press onPress={done} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          <Press onPress={done} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
             <T style={{ fontWeight: '700', fontSize: 14 }}>Skip all</T>
           </Press>
         </Row>
         <Row style={{ gap: 5, marginTop: 18 }}>
           {drills.map((_, k) => (
-            <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: k < i ? C.ink : k === i ? '#9A9AA0' : C.fill2 }} />
+            <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: k < i ? C.ink : k === i ? C.accent : C.fill2 }} />
           ))}
         </Row>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -80,7 +81,7 @@ export default function Warmup() {
           <T style={{ color: C.grey, marginTop: 30, fontWeight: '600' }}>{`${i + 1} of ${drills.length}`}</T>
           <T style={{ fontSize: 38, fontWeight: '800', letterSpacing: -1.4, marginTop: 4, textAlign: 'center' }}>{drill.name}</T>
           <T style={{ color: C.ink2, fontSize: 17, lineHeight: 24, marginTop: 8, textAlign: 'center', maxWidth: 320 }}>{drill.cue}</T>
-          {drills[i + 1] && <T style={{ color: C.grey2, marginTop: 18 }}>{`Next: ${drills[i + 1].name}`}</T>}
+          {drills[i + 1] && <T style={{ color: C.grey, marginTop: 18 }}>{`Next: ${drills[i + 1].name}`}</T>}
         </View>
         <Row style={{ gap: 10 }}>
           <Button kind="secondary" label={paused ? 'Resume' : 'Pause'} icon={paused ? 'play' : 'pause'} onPress={() => setPaused(!paused)} style={{ flex: 1 }} />

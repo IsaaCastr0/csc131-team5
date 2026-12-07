@@ -7,12 +7,11 @@ import { fmtMonthYear, fmtShortDate } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtHours, fmtPace } from '@/core/format';
 import { useNow, useStore } from '@/state/store';
 import { RouteTrace } from '@/ui/charts';
-import { useAppearance } from '@/ui/appearance';
+import { useAppearance, useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { Button, Card, CardHeader, Dashed, IconName, Press, Row, T, tap } from '@/ui/kit';
 import { GoalSheet, Paywall } from '@/ui/sheets';
 import { useSheet } from '@/ui/sheet';
-import { C } from '@/ui/theme';
 
 export default function You() {
   const { state, dispatch } = useStore();
@@ -20,6 +19,7 @@ export default function You() {
   const frame = useFrame();
   const sheet = useSheet();
   const { mode, setMode } = useAppearance();
+  const C = useColors();
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [erase, setErase] = useState(false);
@@ -35,15 +35,15 @@ export default function You() {
   const header = (
     <Row style={{ gap: 14, paddingHorizontal: 4 }}>
       <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-        <T style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>{p.name.slice(0, 1).toUpperCase()}</T>
+        <T style={{ color: C.onInk, fontSize: 28, fontWeight: '800' }}>{p.name.slice(0, 1).toUpperCase()}</T>
       </View>
       <View style={{ flex: 1 }}>
         <Row style={{ gap: 8 }}>
           <T style={{ fontSize: 30, fontWeight: '800', letterSpacing: -1 }}>{p.name}</T>
           {p.pro && (
             <Row style={{ gap: 4, backgroundColor: C.ink, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}>
-              <MaterialCommunityIcons name="crown" size={12} color="#fff" />
-              <T style={{ color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>PRO</T>
+              <MaterialCommunityIcons name="crown" size={12} color={C.onInk} />
+              <T style={{ color: C.onInk, fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>PRO</T>
             </Row>
           )}
         </Row>
@@ -185,7 +185,7 @@ export default function You() {
           <T style={{ fontWeight: '600' }}>Appearance</T>
           <Row style={{ backgroundColor: C.fill, borderRadius: 999, padding: 3 }}>
             {(['system', 'light', 'dark'] as const).map((x) => (
-              <Press key={x} onPress={() => setMode(x)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: mode === x ? '#fff' : 'transparent' }}>
+              <Press key={x} onPress={() => setMode(x)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: mode === x ? C.card : 'transparent' }}>
                 <T style={{ fontWeight: '700', fontSize: 14, color: mode === x ? C.ink : C.grey }}>{x === 'system' ? 'System' : x === 'light' ? 'Light' : 'Dark'}</T>
               </Press>
             ))}
@@ -196,7 +196,7 @@ export default function You() {
           <T style={{ fontWeight: '600' }}>Units</T>
           <Row style={{ backgroundColor: C.fill, borderRadius: 999, padding: 3 }}>
             {(['mi', 'km'] as const).map((x) => (
-              <Press key={x} onPress={() => dispatch({ type: 'settingsChanged', patch: { units: x } })} style={{ paddingHorizontal: 16, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: u === x ? '#fff' : 'transparent' }}>
+              <Press key={x} onPress={() => dispatch({ type: 'settingsChanged', patch: { units: x } })} style={{ paddingHorizontal: 16, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: u === x ? C.card : 'transparent' }}>
                 <T style={{ fontWeight: '700', fontSize: 14, color: u === x ? C.ink : C.grey }}>{x === 'mi' ? 'Miles' : 'Km'}</T>
               </Press>
             ))}
@@ -216,7 +216,7 @@ export default function You() {
         <Dashed />
         <Press onPress={() => !p.pro && sheet.open(<Paywall />)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }}>
           <T style={{ fontWeight: '600', flex: 1 }}>Lace Pro</T>
-          <T style={{ color: p.pro ? C.green : C.grey, fontWeight: '600' }}>{p.pro ? 'Active' : 'Upgrade'}</T>
+          <T style={{ color: p.pro ? C.goodInk : C.grey, fontWeight: '600' }}>{p.pro ? 'Active' : 'Upgrade'}</T>
         </Press>
         <Dashed />
         <Press onPress={() => router.push('/lab')} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }} haptic>
@@ -230,7 +230,7 @@ export default function You() {
           <Button kind="secondary" label="Cancel" style={{ flex: 1 }} onPress={() => setErase(false)} />
           <Button
             label="Erase everything"
-            style={{ flex: 1, backgroundColor: C.red }}
+            style={{ flex: 1, backgroundColor: C.danger }}
             onPress={() => {
               dispatch({ type: 'reset' });
               tap('heavy');
@@ -241,7 +241,7 @@ export default function You() {
       ) : (
         <Button kind="ghost" label="Erase all my data" style={{ marginTop: 6 }} onPress={() => setErase(true)} />
       )}
-      <T style={{ color: C.grey2, fontSize: 12, textAlign: 'center', marginTop: 4 }}>Everything is stored on this device only.</T>
+      <T style={{ color: C.grey, fontSize: 12, textAlign: 'center', marginTop: 4 }}>Everything is stored on this device only.</T>
     </Card>
   );
 
@@ -281,8 +281,9 @@ function Col({ children, style }: { children: ReactNode; style?: object }) {
 }
 
 function Total({ value, label }: { value: string; label: string }) {
+  const C = useColors();
   return (
-    <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 24, paddingVertical: 16, alignItems: 'center', boxShadow: '0px 1px 2px rgba(0,0,0,0.03), 0px 8px 24px rgba(0,0,0,0.045)' } as object}>
+    <View style={{ flex: 1, backgroundColor: C.card, borderRadius: 24, paddingVertical: 16, alignItems: 'center', ...(C.shadow as object) } as object}>
       <T style={{ fontSize: 28, fontWeight: '800', letterSpacing: -1 }}>{value}</T>
       <T style={{ color: C.ink2, marginTop: 2 }}>{label}</T>
     </View>
@@ -290,6 +291,7 @@ function Total({ value, label }: { value: string; label: string }) {
 }
 
 function Line({ icon, label, value, sub, onPress }: { icon: IconName; label: string; value: string; sub?: string | false; onPress?: false | (() => void) }) {
+  const C = useColors();
   const body = (
     <Row style={{ paddingVertical: 11, gap: 12 }}>
       <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}>
@@ -312,14 +314,15 @@ function Line({ icon, label, value, sub, onPress }: { icon: IconName; label: str
 }
 
 function Toggle({ label, sub, on, onChange }: { label: string; sub: string; on: boolean; onChange: (v: boolean) => void }) {
+  const C = useColors();
   return (
     <Press onPress={() => onChange(!on)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }} scale={0.99}>
       <View style={{ flex: 1 }}>
         <T style={{ fontWeight: '600' }}>{label}</T>
         <T style={{ color: C.grey, fontSize: 13, marginTop: 1 }}>{sub}</T>
       </View>
-      <View style={{ width: 51, height: 31, borderRadius: 16, backgroundColor: on ? C.green : C.fill2, padding: 2, alignItems: on ? 'flex-end' : 'flex-start' }}>
-        <View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: '#fff', boxShadow: '0px 2px 4px rgba(0,0,0,0.15)' } as object} />
+      <View style={{ width: 51, height: 31, borderRadius: 16, backgroundColor: on ? C.good : C.fill2, padding: 2, alignItems: on ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: C.card, ...(C.shadow as object) } as object} />
       </View>
     </Press>
   );

@@ -5,11 +5,11 @@ import { addDays, dayKey, fmtShortDate, MON_FIRST, WEEKDAY_LETTER, WEEKDAY_SHORT
 import { Level, WORKOUTS } from '@/core/library';
 import { GOAL_INFO, isHard } from '@/core/planner';
 import { useNow, useStore } from '@/state/store';
+import { useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { Card, CardHeader, Chip, Dashed, Eyebrow, Press, Row, StatusPill, T } from '@/ui/kit';
 import { GoalSheet, SessionSheet, stepsSummary, WorkoutSheet } from '@/ui/sheets';
 import { useSheet } from '@/ui/sheet';
-import { C } from '@/ui/theme';
 
 const STATUS: Record<SessionStatus, { label: string; tone: 'green' | 'grey' | 'blue' | 'dark'; icon: 'checkmark-circle' | 'ellipse-outline' | 'radio-button-on' | 'close-circle-outline' | 'remove-circle-outline' }> = {
   done: { label: 'Done', tone: 'green', icon: 'checkmark-circle' },
@@ -24,6 +24,7 @@ export default function Plan() {
   const now = useNow();
   const frame = useFrame();
   const sheet = useSheet();
+  const C = useColors();
   const plan = state.plan;
   const pw = planWeek(state, now);
   const key = dayKey(now);
@@ -40,7 +41,7 @@ export default function Plan() {
     <View style={{ paddingHorizontal: 4 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Eyebrow>{goal.block}</Eyebrow>
-        <Press onPress={() => sheet.open(<GoalSheet state={state} />)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fff', paddingHorizontal: 12, height: 32, borderRadius: 16 }}>
+        <Press onPress={() => sheet.open(<GoalSheet state={state} />)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.card, paddingHorizontal: 12, height: 32, borderRadius: 16 }}>
           <Ionicons name="options-outline" size={15} color={C.ink} />
           <T style={{ fontWeight: '700', fontSize: 13 }}>Change</T>
         </Press>
@@ -50,7 +51,7 @@ export default function Plan() {
       <Row style={{ gap: 5, marginTop: 16 }}>
         {Array.from({ length: pw.weeks }, (_, w) => (
           <View key={w} style={{ flex: 1 }}>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: w < pw.week ? C.ink : w === pw.week ? '#7C7C82' : C.fill2 }} />
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: w < pw.week ? C.ink : w === pw.week ? C.accent : C.fill2 }} />
             <T style={{ fontSize: 11, color: w === pw.week ? C.ink : C.grey, fontWeight: '600', marginTop: 5 }}>{w === 3 ? 'Lighter' : w === 5 ? 'Test' : `W${w + 1}`}</T>
           </View>
         ))}
@@ -69,17 +70,17 @@ export default function Plan() {
           return (
             <Press key={k} onPress={() => s && sheet.open(<SessionSheet session={s} state={state} now={now} />)} disabled={!s} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 16, backgroundColor: isToday ? C.fill : 'transparent' }}>
               <T style={{ color: C.grey, fontSize: 12, fontWeight: '600' }}>{WEEKDAY_LETTER[weekday(k)]}</T>
-              <T style={{ fontSize: 17, fontWeight: '700', marginTop: 2, color: isToday ? C.blue : C.ink }}>{Number(k.slice(8))}</T>
+              <T style={{ fontSize: 17, fontWeight: '700', marginTop: 2, color: isToday ? C.accentInk : C.ink }}>{Number(k.slice(8))}</T>
               <View
                 style={{
                   width: 26,
                   height: 12,
                   borderRadius: 6,
                   marginTop: 6,
-                  backgroundColor: !s ? 'transparent' : st === 'done' ? C.ink : st === 'missed' || st === 'skipped' ? 'transparent' : '#EBEBEE',
+                  backgroundColor: !s ? 'transparent' : st === 'done' ? C.ink : st === 'missed' || st === 'skipped' ? 'transparent' : C.fill,
                   borderWidth: !s ? 0 : st === 'done' ? 0 : 1.3,
                   borderStyle: st === 'missed' ? 'dashed' : 'solid',
-                  borderColor: st === 'today' ? C.blue : '#B5B5BA',
+                  borderColor: st === 'today' ? C.accent : C.grey2,
                 }}
               />
               {s && isHard(s.type) && <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: C.ink, marginTop: 4 }} />}
@@ -102,7 +103,7 @@ export default function Plan() {
               <StatusPill label={meta.label} tone={meta.tone} icon={meta.icon} />
             </Row>
             <T style={{ fontSize: 24, fontWeight: '800', letterSpacing: -0.7, marginTop: 4 }}>{s.title}</T>
-            {s.changed && <T style={{ color: C.blue, fontSize: 13, marginTop: 2 }}>{s.changed}</T>}
+            {s.changed && <T style={{ color: C.accentInk, fontSize: 13, marginTop: 2 }}>{s.changed}</T>}
             <Row style={{ gap: 8, marginTop: 12 }}>
               <Chip icon="layers" label={stepsSummary(s.steps, u)} />
               <Chip icon="time" label={`${s.estMinutes} min`} />
@@ -117,13 +118,13 @@ export default function Plan() {
   const coach = notes.length ? (
     <Card style={{ padding: 18, backgroundColor: C.ink }}>
       <Row style={{ gap: 8 }}>
-        <Ionicons name="sparkles" size={15} color="#fff" />
-        <T style={{ color: '#9A9AA0', fontWeight: '600' }}>What your coach changed</T>
+        <Ionicons name="sparkles" size={15} color={C.onInk} />
+        <T style={{ color: C.onInk2, fontWeight: '600' }}>What your coach changed</T>
       </Row>
       {notes.map((n, i) => (
         <View key={n.id}>
-          {i > 0 && <Dashed color="#2C2C2E" />}
-          <T style={{ color: '#fff', fontSize: 15, lineHeight: 21, paddingVertical: 10 }}>{n.text}</T>
+          {i > 0 && <Dashed color={C.onInk2} />}
+          <T style={{ color: C.onInk, fontSize: 15, lineHeight: 21, paddingVertical: 10 }}>{n.text}</T>
         </View>
       ))}
     </Card>

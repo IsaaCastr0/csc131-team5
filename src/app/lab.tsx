@@ -7,9 +7,9 @@ import { analyzeLog, rankFilters, type TrackLog } from '@/core/filters';
 import { armTrackRun, clearLogs, getGpsMode, GPS_MODES, type GpsMode, loadLogs, setGpsMode } from '@/state/gps';
 import { lab } from '@/state/lab';
 import { useStore } from '@/state/store';
+import { useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { Button, Card, CardHeader, Dashed, Press, Row, T, tap } from '@/ui/kit';
-import { C } from '@/ui/theme';
 
 /** 4 laps of lane 1 on a 400 m track. */
 const TRACK_M = 1600;
@@ -23,6 +23,7 @@ const TESTERS = [1, 2, 3, 4, 5, 6];
 export default function Lab() {
   const { state, dispatch } = useStore();
   const frame = useFrame();
+  const C = useColors();
   const params = useLocalSearchParams<{ done?: string }>();
   const [results, setResults] = useState<LabResult[]>([]);
   const [logs, setLogs] = useState<TrackLog[]>([]);
@@ -82,16 +83,16 @@ export default function Lab() {
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: frame.insets.top + 10, paddingBottom: frame.insets.bottom + 40, paddingHorizontal: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <T style={{ fontSize: 30, fontWeight: '800', letterSpacing: -1 }}>Test lab</T>
-        <Press onPress={() => router.replace('/you')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Close">
+        <Press onPress={() => router.replace('/you')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Close">
           <Ionicons name="close" size={20} color={C.ink} />
         </Press>
       </Row>
 
       {done !== undefined && (
         <Card style={{ padding: 18, backgroundColor: C.ink }}>
-          <T style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>Try saved</T>
-          <T style={{ color: '#fff', fontSize: 44, fontWeight: '800', letterSpacing: -1.5 }}>{`${done.toFixed(1)} s`}</T>
-          <T style={{ color: C.nightGrey, marginTop: 4 }}>{restored ? 'Your own data is back.' : 'Hand the phone back to the owner.'}</T>
+          <T style={{ color: C.onInk, fontSize: 15, fontWeight: '600' }}>Try saved</T>
+          <T style={{ color: C.onInk, fontSize: 44, fontWeight: '800', letterSpacing: -1.5 }}>{`${done.toFixed(1)} s`}</T>
+          <T style={{ color: C.onInk2, marginTop: 4 }}>{restored ? 'Your own data is back.' : 'Hand the phone back to the owner.'}</T>
         </Card>
       )}
 
@@ -102,7 +103,7 @@ export default function Lab() {
         <Row style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           {TESTERS.map((t) => (
             <Press key={t} onPress={() => pickTester(t)} style={{ width: 44, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tester === t ? C.ink : C.fill }}>
-              <T style={{ fontWeight: '700', color: tester === t ? '#fff' : C.ink }}>{t}</T>
+              <T style={{ fontWeight: '700', color: tester === t ? C.onInk : C.ink }}>{t}</T>
             </Press>
           ))}
         </Row>
@@ -110,8 +111,8 @@ export default function Lab() {
         <Row style={{ gap: 8, marginTop: 8 }}>
           {(['A', 'B'] as const).map((v) => (
             <Press key={v} onPress={() => setVariant(v)} style={{ flex: 1, padding: 12, borderRadius: 14, backgroundColor: variant === v ? C.ink : C.fill }}>
-              <T style={{ fontWeight: '800', color: variant === v ? '#fff' : C.ink }}>{v === 'A' ? 'A: full setup' : 'B: quick start'}</T>
-              <T style={{ fontSize: 13, marginTop: 2, color: variant === v ? '#ddd' : C.grey }}>{v === 'A' ? '6 steps, then Today' : 'Goal, 1 question, run'}</T>
+              <T style={{ fontWeight: '800', color: variant === v ? C.onInk : C.ink }}>{v === 'A' ? 'A: full setup' : 'B: quick start'}</T>
+              <T style={{ fontSize: 13, marginTop: 2, color: variant === v ? C.onInk2 : C.grey }}>{v === 'A' ? '6 steps, then Today' : 'Goal, 1 question, run'}</T>
             </Press>
           ))}
         </Row>
@@ -152,8 +153,8 @@ export default function Lab() {
                 setGpsMode(m);
               }}
               style={{ flex: 1, padding: 12, borderRadius: 14, backgroundColor: mode === m ? C.ink : C.fill }}>
-              <T style={{ fontWeight: '800', color: mode === m ? '#fff' : C.ink }}>{GPS_MODES[m].label}</T>
-              <T style={{ fontSize: 13, marginTop: 2, color: mode === m ? '#ddd' : C.grey }}>{GPS_MODES[m].blurb}</T>
+              <T style={{ fontWeight: '800', color: mode === m ? C.onInk : C.ink }}>{GPS_MODES[m].label}</T>
+              <T style={{ fontSize: 13, marginTop: 2, color: mode === m ? C.onInk2 : C.grey }}>{GPS_MODES[m].blurb}</T>
             </Press>
           ))}
         </Row>
@@ -185,7 +186,7 @@ export default function Lab() {
             {reports.map(({ log, rep }) => (
               <View key={log.runId} style={{ marginTop: 14, padding: 12, borderRadius: 16, backgroundColor: C.fill }}>
                 <T style={{ fontWeight: '700' }}>{`${new Date(log.startedAt).toLocaleString()} · ${GPS_MODES[log.mode as GpsMode]?.label ?? log.mode}`}</T>
-                <T style={{ color: log.how === 'background' && rep.longestGapS <= 10 ? C.grey : C.red, marginTop: 2 }}>{`${rep.minutes.toFixed(1)} min · ${rep.fixes} fixes · longest gap ${rep.longestGapS} s · ${log.how === 'background' ? 'kept going when locked' : 'stopped when locked'}`}</T>
+                <T style={{ color: log.how === 'background' && rep.longestGapS <= 10 ? C.grey : C.danger, marginTop: 2 }}>{`${rep.minutes.toFixed(1)} min · ${rep.fixes} fixes · longest gap ${rep.longestGapS} s · ${log.how === 'background' ? 'kept going when locked' : 'stopped when locked'}`}</T>
                 <T style={{ color: C.grey, marginTop: 2 }}>{`Battery ${rep.batteryUsedPct !== undefined ? `${rep.batteryUsedPct.toFixed(0)}% used` : 'unknown'}${log.lowPower ? ' · Low Power Mode on' : ''} · median accuracy ${rep.medianAcc.toFixed(0)} m`}</T>
                 {rep.rows.map((x) => (
                   <Row key={x.id} style={{ marginTop: 4, justifyContent: 'space-between' }}>

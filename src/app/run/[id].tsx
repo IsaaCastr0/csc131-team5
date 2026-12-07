@@ -8,12 +8,12 @@ import { fmtDelta, fmtDist, fmtDuration, fmtPace, fmtPaceRange, unitMeters } fro
 import { splits, trimEnds } from '@/core/geo';
 import type { Feel, Run } from '@/core/types';
 import { useStore } from '@/state/store';
+import { useColors } from '@/ui/appearance';
 import { RouteTrace } from '@/ui/charts';
 import { useFrame } from '@/ui/frame';
 import { Button, Card, CardHeader, Dashed, Eyebrow, IconName, Press, Row, T, tap } from '@/ui/kit';
 import { Paywall } from '@/ui/sheets';
 import { useSheet } from '@/ui/sheet';
-import { C } from '@/ui/theme';
 
 const FEEL_ICONS: Record<Feel, IconName> = { 1: 'leaf-outline', 2: 'happy-outline', 3: 'flash-outline', 4: 'flame-outline', 5: 'warning-outline' };
 const BEST_LABEL = { mile: 'Fastest mile yet', '5k': 'Fastest 5K yet', longest: 'Longest run yet' };
@@ -23,6 +23,7 @@ export default function RunSummary() {
   const { state, dispatch } = useStore();
   const frame = useFrame();
   const sheet = useSheet();
+  const C = useColors();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const run = state.runs.find((r) => r.id === id);
   const u = state.profile?.units ?? 'mi';
@@ -44,6 +45,7 @@ export default function RunSummary() {
   const avg = run.movingS / (run.distanceM / 1000);
   const close = () => (fresh ? router.replace('/') : router.canGoBack() ? router.back() : router.replace('/'));
   const top = frame.insets.top + (frame.mode === 'web' ? 24 : 6);
+  const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center' as const, justifyContent: 'center' as const };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -78,8 +80,8 @@ export default function RunSummary() {
             <Row style={{ gap: 8, flexWrap: 'wrap' }}>
               {run.bests.map((b) => (
                 <Row key={b} style={{ gap: 6, backgroundColor: C.ink, borderRadius: 999, paddingHorizontal: 14, height: 34 }}>
-                  <Ionicons name="trophy" size={14} color="#FFD60A" />
-                  <T style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{BEST_LABEL[b]}</T>
+                  <Ionicons name="trophy" size={14} color={C.onInk} />
+                  <T style={{ color: C.onInk, fontWeight: '700', fontSize: 14 }}>{BEST_LABEL[b]}</T>
                 </Row>
               ))}
             </Row>
@@ -109,15 +111,15 @@ export default function RunSummary() {
           ) : (
             <Card style={{ padding: 18, backgroundColor: C.ink }}>
               <Row style={{ gap: 8 }}>
-                <Ionicons name="sparkles" size={15} color="#fff" />
-                <T style={{ color: '#9A9AA0', fontWeight: '600' }}>{`Felt ${FEEL_LABELS[run.feel].toLowerCase()} · Coach`}</T>
+                <Ionicons name="sparkles" size={15} color={C.onInk} />
+                <T style={{ color: C.onInk2, fontWeight: '600' }}>{`Felt ${FEEL_LABELS[run.feel].toLowerCase()} · Coach`}</T>
               </Row>
-              <T style={{ color: '#fff', fontSize: 17, lineHeight: 24, marginTop: 8, fontWeight: '600' }}>{note?.text ?? 'Logged. Your plan is up to date.'}</T>
+              <T style={{ color: C.onInk, fontSize: 17, lineHeight: 24, marginTop: 8, fontWeight: '600' }}>{note?.text ?? 'Logged. Your plan is up to date.'}</T>
             </Card>
           )}
 
           <Card style={{ padding: 0, overflow: 'hidden' }}>
-            <View style={{ backgroundColor: '#F6F6F8' }}>
+            <View style={{ backgroundColor: C.mapBg }}>
               <RouteTrace track={run.track} height={230} />
             </View>
             <Row style={{ padding: 16, justifyContent: 'space-between' }}>
@@ -128,7 +130,7 @@ export default function RunSummary() {
               {run.ghostDeltaS !== undefined &&
                 (pro ? (
                   <View style={{ alignItems: 'flex-end' }}>
-                    <T style={{ fontWeight: '800', color: run.ghostDeltaS <= 0 ? C.green : C.ink2 }}>{run.newRouteBest ? `New best by ${fmtDelta(run.ghostDeltaS)}` : `${fmtDelta(run.ghostDeltaS)} off your best`}</T>
+                    <T style={{ fontWeight: '800', color: run.ghostDeltaS <= 0 ? C.goodInk : C.ink2 }}>{run.newRouteBest ? `New best by ${fmtDelta(run.ghostDeltaS)}` : `${fmtDelta(run.ghostDeltaS)} off your best`}</T>
                     <T style={{ color: C.grey, fontSize: 13, marginTop: 1 }}>vs your ghost</T>
                   </View>
                 ) : (
@@ -156,7 +158,7 @@ export default function RunSummary() {
                         <T style={{ flex: 1, fontWeight: '600' }}>{`${r.label} · ${fmtDuration(r.movingS)}`}</T>
                         <T style={{ color: C.grey, fontSize: 13, fontVariant: ['tabular-nums'] }}>{target ? `${fmtPaceRange(target, u)}` : ''}</T>
                         <T style={{ fontWeight: '800', fontVariant: ['tabular-nums'], width: 46, textAlign: 'right' }}>{fmtPace(pace, u)}</T>
-                        <Ionicons name={ok ? 'checkmark-circle' : 'remove-circle-outline'} size={18} color={ok ? C.green : C.grey2} />
+                        <Ionicons name={ok ? 'checkmark-circle' : 'remove-circle-outline'} size={18} color={ok ? C.good : C.grey2} />
                       </Row>
                     </View>
                   );
@@ -176,7 +178,7 @@ export default function RunSummary() {
                     <Row key={i} style={{ gap: 12 }}>
                       <T style={{ color: C.grey, width: 30, fontWeight: '600' }}>{s.distanceM < unitMeters(u) * 0.99 ? fmtDist(s.distanceM, u, 1) : i + 1}</T>
                       <View style={{ flex: 1, height: 26, justifyContent: 'center' }}>
-                        <View style={{ width: `${w * 100}%`, height: 26, borderRadius: 9, backgroundColor: pace === fastest ? C.ink : '#D9D9DE' }} />
+                        <View style={{ width: `${w * 100}%`, height: 26, borderRadius: 9, backgroundColor: pace === fastest ? C.ink : C.grey2 }} />
                       </View>
                       <T style={{ fontWeight: '700', width: 48, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{fmtPace(pace, u)}</T>
                     </Row>
@@ -195,7 +197,7 @@ export default function RunSummary() {
               <Button kind="ghost" label="Keep it" style={{ flex: 1 }} onPress={() => setConfirmDelete(false)} />
               <Button
                 label="Delete run"
-                style={{ flex: 1, backgroundColor: C.red }}
+                style={{ flex: 1, backgroundColor: C.danger }}
                 onPress={() => {
                   dispatch({ type: 'runDeleted', runId: run.id });
                   router.replace('/');
@@ -211,11 +213,10 @@ export default function RunSummary() {
   );
 }
 
-const roundBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const };
-
 function Mini({ label, value }: { label: string; value: string }) {
+  const C = useColors();
   return (
-    <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 22, paddingVertical: 14, paddingHorizontal: 14, boxShadow: '0px 1px 2px rgba(0,0,0,0.03), 0px 8px 24px rgba(0,0,0,0.045)' } as object}>
+    <View style={{ flex: 1, backgroundColor: C.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 14, ...(C.shadow as object) } as object}>
       <T style={{ color: C.grey, fontSize: 13 }}>{label}</T>
       <T style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.6, marginTop: 4, fontVariant: ['tabular-nums'] }}>{value}</T>
     </View>
@@ -224,19 +225,21 @@ function Mini({ label, value }: { label: string; value: string }) {
 
 /** A story-ready card. The route ends are trimmed so it never shows where you live. */
 function ShareCard({ run }: { run: Run }) {
+  const C = useColors();
   const { state } = useStore();
   const sheet = useSheet();
   const u = state.profile?.units ?? 'mi';
   const pro = state.profile?.pro ?? false;
   const [style, setStyle] = useState<'light' | 'dark' | 'outline'>('light');
   const dark = style === 'dark';
-  const bg = dark ? '#0B0B0C' : '#fff';
-  const fg = dark ? '#fff' : C.ink;
+  const bg = dark ? C.ink : C.card;
+  const fg = dark ? C.onInk : C.ink;
+  const muted = dark ? C.onInk2 : C.grey;
   const [shared, setShared] = useState(false);
   return (
     <View>
       <Eyebrow style={{ marginTop: 4 }}>Share</Eyebrow>
-      <View style={{ marginTop: 14, borderRadius: 30, backgroundColor: bg, padding: 22, aspectRatio: 4 / 5, borderWidth: style === 'outline' ? 2 : 0, borderColor: C.ink, boxShadow: '0px 10px 40px rgba(0,0,0,0.12)' } as object}>
+      <View style={{ marginTop: 14, borderRadius: 30, backgroundColor: bg, padding: 22, aspectRatio: 4 / 5, borderWidth: style === 'outline' ? 2 : 0, borderColor: C.ink, ...(C.shadowFloat as object) } as object}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row style={{ gap: 7 }}>
             <View style={{ width: 22, height: 22, borderRadius: 7, backgroundColor: fg, alignItems: 'center', justifyContent: 'center' }}>
@@ -244,7 +247,7 @@ function ShareCard({ run }: { run: Run }) {
             </View>
             <T style={{ color: fg, fontWeight: '800' }}>Lace</T>
           </Row>
-          <T style={{ color: dark ? '#8D8D93' : C.grey, fontSize: 13 }}>{fmtDate(run.startedAt)}</T>
+          <T style={{ color: muted, fontSize: 13 }}>{fmtDate(run.startedAt)}</T>
         </Row>
         <View style={{ flex: 1, marginVertical: 8 }}>
           <RouteTrace track={trimEnds(run.track, 150)} height={190} stroke={fg} strokeWidth={4} dots={false} />
@@ -256,7 +259,7 @@ function ShareCard({ run }: { run: Run }) {
         <Row style={{ gap: 18, marginTop: 6 }}>
           <T style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{fmtDuration(run.movingS)}</T>
           <T style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{`${fmtPace(run.movingS / (run.distanceM / 1000), u)} /${u}`}</T>
-          <T style={{ color: dark ? '#8D8D93' : C.grey, fontSize: 16 }}>{run.title}</T>
+          <T style={{ color: muted, fontSize: 16 }}>{run.title}</T>
         </Row>
       </View>
       <Row style={{ gap: 8, marginTop: 14 }}>
@@ -264,9 +267,9 @@ function ShareCard({ run }: { run: Run }) {
           <Press
             key={s}
             onPress={() => (s === 'light' || pro ? setStyle(s) : sheet.open(<Paywall />))}
-            style={{ flex: 1, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, backgroundColor: style === s ? C.ink : 'rgba(255,255,255,0.8)' }}>
+            style={{ flex: 1, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, backgroundColor: style === s ? C.ink : C.card }}>
             {s !== 'light' && !pro && <Ionicons name="lock-closed" size={12} color={C.grey} />}
-            <T style={{ fontWeight: '700', fontSize: 14, color: style === s ? '#fff' : C.ink2, textTransform: 'capitalize' }}>{s}</T>
+            <T style={{ fontWeight: '700', fontSize: 14, color: style === s ? C.onInk : C.ink2, textTransform: 'capitalize' }}>{s}</T>
           </Press>
         ))}
       </Row>

@@ -7,18 +7,20 @@ import { fmtShortDate, MON_FIRST, WEEKDAY_LETTER, WEEKDAY_LONG, weekday } from '
 import { fmtCompact, fmtDist, fmtDuration, fmtHours, fmtPace, unitMeters } from '@/core/format';
 import { GOAL_INFO } from '@/core/planner';
 import { useNow, useStore } from '@/state/store';
+import { useColors } from '@/ui/appearance';
 import { AreaChart, Bars, PillGrid, ProgressDots, RouteTrace } from '@/ui/charts';
 import { useFrame } from '@/ui/frame';
 import { Button, Card, CardHeader, Chip, CountUp, Delta, FadeUp, IconName, Press, Row, StatusPill, T } from '@/ui/kit';
 import { SessionSheet, StatSheet, stepsSummary } from '@/ui/sheets';
 import { useSheet } from '@/ui/sheet';
-import { C, R, shadow } from '@/ui/theme';
+import { R } from '@/ui/theme';
 
 export default function Home() {
   const { state } = useStore();
   const now = useNow();
   const frame = useFrame();
   const sheet = useSheet();
+  const C = useColors();
   const t = today(state, now);
   const d = dashboard(state, now);
   const u = d.units;
@@ -43,7 +45,7 @@ export default function Home() {
               <T style={{ fontSize: 42, fontWeight: '800', letterSpacing: -1.6 }}>{s.title}</T>
               <Ionicons name="chevron-forward" size={20} color={C.grey2} style={{ marginTop: 6 }} />
             </Row>
-            <T style={{ color: C.grey2, fontSize: 15, marginTop: 4, lineHeight: 20 }} numberOfLines={2}>
+            <T style={{ color: C.grey, fontSize: 15, marginTop: 4, lineHeight: 20 }} numberOfLines={2}>
               {t.done ? `${goal?.block ?? 'Plan'} · ${pw ? `week ${pw.week + 1} of ${pw.weeks}` : ''}` : t.why}
             </T>
           </Press>
@@ -64,7 +66,7 @@ export default function Home() {
           <StatusPill label={t.kind === 'finished' ? 'Block complete' : 'Rest day'} tone={t.kind === 'finished' ? 'green' : 'grey'} icon={t.kind === 'finished' ? 'trophy' : 'moon'} />
         </Row>
         <T style={{ fontSize: 42, fontWeight: '800', letterSpacing: -1.6, marginTop: 10 }}>{t.kind === 'finished' ? 'You did it.' : 'Recover'}</T>
-        <T style={{ color: C.grey2, fontSize: 15, marginTop: 4 }}>{next ? `Next: ${next.title}, ${WEEKDAY_LONG[weekday(next.date)]}` : 'Start a new block from the Plan tab.'}</T>
+        <T style={{ color: C.grey, fontSize: 15, marginTop: 4 }}>{next ? `Next: ${next.title}, ${WEEKDAY_LONG[weekday(next.date)]}` : 'Start a new block from the Plan tab.'}</T>
         <Row style={{ gap: 8, marginTop: 16 }}>
           <Chip icon="moon" label="Rest counts" />
           {next && <Chip icon="calendar" label={fmtShortDate(new Date(next.date + 'T12:00').getTime())} />}
@@ -129,7 +131,7 @@ export default function Home() {
           {fmtDuration(f.goal)} goal · {f.est > f.goal ? `${fmtDuration(f.est - f.goal)} to go` : 'goal reached'}
         </T>
       </Row>
-      <T style={{ color: C.grey2, fontSize: 13, marginTop: 2, marginBottom: 12 }}>
+      <T style={{ color: C.grey, fontSize: 13, marginTop: 2, marginBottom: 12 }}>
         {f.fourWeeksAgo > f.est ? `Down ${fmtDuration(f.fourWeeksAgo - f.est)} in 4 weeks` : 'Run a benchmark to sharpen this'}
       </T>
       <ProgressDots value={f.est} start={f.start + 30} goal={f.goal} />
@@ -198,6 +200,7 @@ export default function Home() {
 }
 
 function Greeting({ name }: { name?: string }) {
+  const C = useColors();
   const h = new Date().getHours();
   return (
     <View style={{ marginBottom: 18, marginTop: 4 }}>
@@ -212,8 +215,9 @@ function Col({ children, style }: { children: ReactNode; style?: object }) {
 }
 
 function Tile({ icon, value, format, label, delta, onPress }: { icon: IconName; value: number; format: (n: number) => string; label: string; delta?: number; onPress: () => void }) {
+  const C = useColors();
   return (
-    <Press onPress={onPress} style={[{ flex: 1, backgroundColor: C.card, borderRadius: R.tile, paddingVertical: 18, alignItems: 'center' }, shadow]} accessibilityLabel={`${format(value)} ${label}`}>
+    <Press onPress={onPress} style={[{ flex: 1, backgroundColor: C.card, borderRadius: R.tile, paddingVertical: 18, alignItems: 'center' }, C.shadow]} accessibilityLabel={`${format(value)} ${label}`}>
       <View style={{ position: 'absolute', top: 10, right: 12 }}>
         <Delta value={delta} />
       </View>
