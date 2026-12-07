@@ -85,7 +85,7 @@ export default function You() {
       <ToggleRow label="Voice coaching" sub="Spoken cues for steps and splits" on={p.voice} onChange={(v) => dispatch({ type: 'settingsChanged', patch: { voice: v } })} />
       <ToggleRow label="Auto-pause" sub="Stops the clock at crossings" on={p.autoPause} onChange={(v) => dispatch({ type: 'settingsChanged', patch: { autoPause: v } })} />
       <ToggleRow label="Demo GPS" sub="Replays a route for indoor testing" on={p.demoGps} onChange={(v) => dispatch({ type: 'settingsChanged', patch: { demoGps: v } })} />
-      <SettingRow label="Goal and run days" value={`${GOAL_INFO[p.goal].title} · ${p.runDays.length} days`} chevron onPress={() => sheet.open(<GoalSheet state={state} />)} />
+      <SettingRow label="Goal and run days" sub={`${GOAL_INFO[p.goal].title} · ${p.runDays.length} days`} chevron onPress={() => sheet.open(<GoalSheet state={state} />)} />
       <SettingRow label="Lace Pro" value={p.pro ? 'Active' : 'Upgrade'} chevron={!p.pro} onPress={p.pro ? undefined : () => sheet.open(<Paywall />)} />
       <SettingRow label="Test lab" chevron onPress={() => router.push('/lab')} last />
     </Section>
