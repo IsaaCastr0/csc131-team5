@@ -10,7 +10,7 @@ import { useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { Eyebrow, Press, Row, T } from '@/ui/kit';
 import { useSheet } from '@/ui/sheet';
-import { GoalSheet, SessionSheet, stepsSummary, WorkoutSheet } from '@/ui/sheets';
+import { GoalSheet, SessionSheet, WorkoutSheet } from '@/ui/sheets';
 import { R } from '@/ui/theme';
 
 export default function Plan() {
@@ -53,7 +53,7 @@ export default function Plan() {
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <Eyebrow>{goal.block}</Eyebrow>
           <Press onPress={() => sheet.open(<GoalSheet state={state} />)} accessibilityLabel="Change plan" scale={0.96} style={{ paddingVertical: 8, paddingLeft: 14 }}>
-            <T style={{ color: C.ink2, fontSize: 14, fontWeight: '600' }}>Change</T>
+            <T style={{ color: C.grey, fontSize: 13, fontWeight: '600' }}>Change</T>
           </Press>
         </Row>
 
@@ -127,7 +127,7 @@ function FooterLink({ label, onPress }: { label: string; onPress: () => void }) 
   const C = useColors();
   return (
     <Press onPress={onPress} accessibilityLabel={label} scale={0.96} style={{ paddingVertical: 9, paddingRight: 4 }}>
-      <T style={{ color: C.ink2, fontSize: 14, fontWeight: '600' }}>{label}</T>
+      <T style={{ color: C.grey, fontSize: 13, fontWeight: '600' }}>{label}</T>
     </Press>
   );
 }
@@ -193,7 +193,6 @@ function PlanDetailsSheet({ state, now }: { state: State; now: number }) {
 function WorkoutLibrarySheet({ state, now }: { state: State; now: number }) {
   const C = useColors();
   const sheet = useSheet();
-  const u = state.profile?.units ?? 'mi';
   const levels: Level[] = ['Beginner', 'Intermediate', 'Advanced'];
 
   return (
@@ -212,7 +211,6 @@ function WorkoutLibrarySheet({ state, now }: { state: State; now: number }) {
                 <Press onPress={() => sheet.open(<WorkoutSheet w={w} state={state} now={now} />)} scale={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '700', fontSize: 16 }}>{w.title}</T>
-                    <T style={{ color: C.grey, fontSize: 13, marginTop: 1 }}>{stepsSummary(w.steps, u)}</T>
                   </View>
                   <Ionicons name="chevron-forward" size={16} color={C.grey2} />
                 </Press>
