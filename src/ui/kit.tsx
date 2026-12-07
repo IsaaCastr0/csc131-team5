@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { ComponentProps, ReactNode, useEffect, useRef } from 'react';
-import { Platform, Pressable, StyleProp, Text, TextInput, TextProps, TextStyle, View, ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, createAnimatedComponent, Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { ComponentProps, ReactNode, useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleProp, Text, TextProps, TextStyle, View, ViewStyle } from 'react-native';
+import Animated, { cancelAnimation, createAnimatedComponent, Easing, runOnJS, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { makeStyles, useColors } from './appearance';
 import { font, R } from './theme';
 
@@ -20,7 +20,6 @@ export function T({ style, ...p }: TextProps & { style?: StyleProp<TextStyle> })
 }
 
 const APressable = createAnimatedComponent(Pressable);
-const AnimatedTextInput = createAnimatedComponent(TextInput);
 
 /** A pressable that gently shrinks, like iOS cards. */
 export function Press({ onPress, style, children, scale = 0.97, haptic = true, disabled, accessibilityLabel }: { onPress?: () => void; style?: StyleProp<ViewStyle>; children: ReactNode; scale?: number; haptic?: boolean; disabled?: boolean; accessibilityLabel?: string }) {
@@ -174,7 +173,7 @@ export function FadeUp({ delay = 0, children, style }: { delay?: number; childre
   return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>;
 }
 
-const COUNT_FRAMES = 24;
+const COUNT_FRAMES = 5;
 
 function countFrames(from: number, to: number, format: (n: number) => string): string[] {
   const frames: string[] = [];
@@ -189,46 +188,40 @@ function countFrames(from: number, to: number, format: (n: number) => string): s
 
 /** A number that counts up to its value. */
 export function CountUp({ value, format, style, duration = 900, delay = 0 }: { value: number; format: (n: number) => string; style?: StyleProp<TextStyle>; duration?: number; delay?: number }) {
-  const C = useColors();
   const reduced = useReducedMotion();
-  const initialFrames = useRef<string[] | null>(null);
-  if (initialFrames.current === null) initialFrames.current = countFrames(0, value, format);
-  const frames = useSharedValue(initialFrames.current);
   const progress = useSharedValue(reduced ? 1 : 0);
   const target = useRef(0);
   const formatRef = useRef(format);
   formatRef.current = format;
+  const frameList = useRef<string[] | null>(null);
+  if (frameList.current === null) frameList.current = countFrames(0, value, format);
+  const [step, setStep] = useState(reduced ? COUNT_FRAMES - 1 : 0);
+
+  useAnimatedReaction(
+    () => Math.round(progress.value * (COUNT_FRAMES - 1)),
+    (index, previous) => {
+      if (index !== previous) runOnJS(setStep)(index);
+    },
+    [progress],
+  );
 
   useEffect(() => {
     const from = target.current;
     target.current = value;
-    frames.value = countFrames(from, value, formatRef.current);
+    frameList.current = countFrames(from, value, formatRef.current);
     cancelAnimation(progress);
     if (reduced) {
       progress.value = 1;
+      setStep(COUNT_FRAMES - 1);
       return;
     }
     progress.value = 0;
+    setStep(0);
     progress.value = withDelay(delay, withTiming(1, { duration, easing: Easing.linear }));
-  }, [value, duration, delay, reduced, frames, progress]);
+  }, [value, duration, delay, reduced, progress]);
 
   useEffect(() => () => cancelAnimation(progress), [progress]);
 
-  const animatedProps = useAnimatedProps(() => {
-    const all = frames.value;
-    const index = Math.max(0, Math.min(all.length - 1, Math.round(progress.value * (all.length - 1))));
-    const text = all[index] ?? all[all.length - 1] ?? '';
-    return { text, defaultValue: text };
-  }, [frames, progress]);
-
-  return (
-    <AnimatedTextInput
-      editable={false}
-      caretHidden
-      pointerEvents="none"
-      accessibilityLabel={format(value)}
-      animatedProps={animatedProps}
-      style={[{ color: C.ink, fontSize: 15, padding: 0, borderWidth: 0, backgroundColor: 'transparent' }, font, style]}
-    />
-  );
+  const shown = frameList.current[Math.max(0, Math.min(COUNT_FRAMES - 1, step))] ?? format(value);
+  return <T style={style} accessibilityLabel={format(value)}>{shown}</T>;
 }
