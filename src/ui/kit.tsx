@@ -193,8 +193,7 @@ export function CountUp({ value, format, style, duration = 900, delay = 0 }: { v
   const target = useRef(0);
   const formatRef = useRef(format);
   formatRef.current = format;
-  const frameList = useRef<string[] | null>(null);
-  if (frameList.current === null) frameList.current = countFrames(0, value, format);
+  const [frameList, setFrameList] = useState(() => countFrames(0, value, format));
   const [step, setStep] = useState(reduced ? COUNT_FRAMES - 1 : 0);
 
   useAnimatedReaction(
@@ -208,7 +207,7 @@ export function CountUp({ value, format, style, duration = 900, delay = 0 }: { v
   useEffect(() => {
     const from = target.current;
     target.current = value;
-    frameList.current = countFrames(from, value, formatRef.current);
+    setFrameList(countFrames(from, value, formatRef.current));
     cancelAnimation(progress);
     if (reduced) {
       progress.value = 1;
@@ -222,6 +221,6 @@ export function CountUp({ value, format, style, duration = 900, delay = 0 }: { v
 
   useEffect(() => () => cancelAnimation(progress), [progress]);
 
-  const shown = frameList.current[Math.max(0, Math.min(COUNT_FRAMES - 1, step))] ?? format(value);
+  const shown = reduced ? format(value) : (frameList[Math.max(0, Math.min(COUNT_FRAMES - 1, step))] ?? format(value));
   return <T style={style} accessibilityLabel={format(value)}>{shown}</T>;
 }
