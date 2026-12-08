@@ -161,13 +161,14 @@ export function FadeUp({ delay = 0, children, style }: { delay?: number; childre
       a.value = 1;
       return;
     }
-    a.value = withDelay(delay, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) }));
+    // A spring, so it lands with a hint of life; starts at 97% size, never from zero.
+    a.value = withDelay(delay, withSpring(1, { damping: 18, stiffness: 170, mass: 0.9 }));
     return () => cancelAnimation(a);
   }, [a, delay, reduced]);
   const animatedStyle = useAnimatedStyle(
     () => ({
-      opacity: a.value,
-      transform: [{ translateY: reduced ? 0 : (1 - a.value) * 18 }],
+      opacity: Math.min(1, a.value * 1.4),
+      transform: reduced ? [] : [{ translateY: (1 - a.value) * 16 }, { scale: 0.97 + 0.03 * a.value }],
     }),
     [a, reduced],
   );

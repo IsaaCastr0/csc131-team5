@@ -1,6 +1,7 @@
 // The one place colors live. Every other file reads them through useColors()
-// or makeStyles() from ./appearance. Palette follows concepts/BRIEF.md:
-// light mode is neutral white, black and grey (owner's call, 2026-12-06); dark stays warm charcoal; one sparing clay accent, calm green for "done".
+// or makeStyles() from ./appearance. Paper and ink, like the onboarding (owner's call, 2026-12-07):
+// white, black and greys in light mode; warm charcoal in dark. No orange, blue, amber or green:
+// accent, today, good and warn are ink so older screens stay on palette. Red is only for destroy.
 
 export type Scheme = 'light' | 'dark';
 
@@ -22,9 +23,9 @@ const light = {
   onInk: '#FFFFFF', // text and icons on an ink-filled button
   onInk2: '#AEAEB2', // secondary text and hairlines on ink-filled surfaces
   // the one accent (today, progress, the start dot). Small text uses accentInk.
-  accent: '#B8623F',
-  accentInk: '#9C4F2F',
-  accentBg: '#F3ECE8',
+  accent: '#0B0B0C',
+  accentInk: '#0B0B0C',
+  accentBg: '#EDEDF0',
   onAccent: '#FFFFFF', // icons only on accent; no body text on accent fills
   // the full-page running screen: paper and ink, like the onboarding
   runBg: '#FFFFFF',
@@ -32,15 +33,15 @@ const light = {
   runInk2: '#636366',
   runTrack: '#EDEDF0', // progress track, quiet dots and round buttons on the run page
   // state
-  good: '#5E7D5A', // done, on target
-  goodInk: '#4C6A48',
-  goodBg: '#E8EEE5',
-  warn: '#87600F', // off pace, paused
+  good: '#0B0B0C', // done, on target: ink, like the onboarding
+  goodInk: '#0B0B0C',
+  goodBg: '#EDEDF0',
+  warn: '#3A3A3C', // off pace, paused
   danger: '#B4433A', // stop, discard
   // classic Today screen: the blue ring on today's pill and the "Moved here" pill
-  today: '#0A84FF',
-  todayInk: '#0064D2',
-  todayBg: '#E6F1FF',
+  today: '#0B0B0C',
+  todayInk: '#0B0B0C',
+  todayBg: '#EDEDF0',
   barIdle: '#D1D1D6', // classic bar chart: days that are not today
   // map
   mapBg: '#ECECEF',
@@ -89,22 +90,22 @@ const dark: Palette = {
   quiet: '#7A756D', // solid quiet UI marks: inactive bars and rest outlines; 3:1 on bg, card and fill
   onInk: '#161513',
   onInk2: '#6E6961', // secondary text and hairlines on ink-filled surfaces
-  accent: '#D27D57',
-  accentInk: '#DD8D69',
-  accentBg: '#3A2A22',
+  accent: '#F2EFEA',
+  accentInk: '#F2EFEA',
+  accentBg: '#2A2824',
   onAccent: '#161513',
   runBg: '#161513',
   runInk: '#F2EFEA',
   runInk2: '#A19B92',
   runTrack: '#2A2824',
-  good: '#8DAE88',
-  goodInk: '#8DAE88',
-  goodBg: '#253024',
-  warn: '#D7A94F',
+  good: '#F2EFEA',
+  goodInk: '#F2EFEA',
+  goodBg: '#2A2824',
+  warn: '#CDC8BF',
   danger: '#E5837A',
-  today: '#0A84FF',
-  todayInk: '#6CB4FF',
-  todayBg: '#16283D',
+  today: '#F2EFEA',
+  todayInk: '#F2EFEA',
+  todayBg: '#2A2824',
   barIdle: '#5A554E',
   mapBg: '#1E1D1A',
   mapStreet: '#2B2926',
