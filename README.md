@@ -2,7 +2,7 @@
 
 A running coach that tells you what to run today. Built as HealthTrack for CSC 131-05, Team 5 (CSUS, Fall 2026).
 
-<a href="docs/lace-iphone.mp4"><img src="docs/lace-iphone.gif" width="300" alt="Lace on an iPhone: onboarding, then the Home, Plans, Run, Activity and You tabs"></a>
+<a href="docs/lace-iphone.mp4"><img src="docs/lace-iphone.gif" width="300" alt="Lace on an iPhone: setup with Lacey, then the app"></a>
 
 [Watch the full video](docs/lace-iphone.mp4) (82 seconds, iPhone Simulator on iOS 27): first launch, setup, then the tabs.
 
