@@ -1,6 +1,6 @@
 import { addDays, dayKey, daysBetween, weekStart, WEEKDAY_LONG, weekday, DAY_MS } from './dates';
 import { bestSegment, haversine } from './geo';
-import { MILE } from './format';
+import { fmtDuration, MILE } from './format';
 import { defaultGoal5k, fiveKFromAnswers, paceRange, riegel } from './paces';
 import { buildPlan, goalsInfo, goalsOf, isHard, makeSession } from './planner';
 import { currentPace, ghostDelta, pause, resume, sample, startActive, tick, workCount, workIndex } from './recorder';
@@ -208,7 +208,7 @@ function finishRun(state: State, now: number): State {
       if (effort && effort.distanceM > 1000) {
         const est = Math.round(riegel(effort.movingS, effort.distanceM, 5000));
         profile = { ...profile, base5kSec: est, paceScale: 1 };
-        notes.unshift({ id: `note-${now}-bench`, at: now, runId: run.id, text: `Benchmark logged. Every target pace now comes from this run.` });
+        notes.unshift({ id: `note-${now}-bench`, at: now, runId: run.id, text: `Benchmark logged: this mile points to a ${fmtDuration(est)} 5K. Your paces now build from it.` });
       }
     }
   }
@@ -251,6 +251,9 @@ function rate(state: State, runId: string, feel: Feel, now: number): State {
   } else if (quality) text = feel === 3 ? 'Right where it should be. The plan stays as it is.' : 'Hard is the point today. Your next run stays easy.';
   else text = feel <= 2 ? "Good. Easy runs should feel exactly like that." : 'Solid. Keep easy days honest and the hard days get better.';
 
+  // A benchmark keeps its result in the note, so rating it never hides what the run changed.
+  const bench = state.notes.find((n) => n.runId === runId && n.id.endsWith('-bench'));
+  if (bench) text = `${bench.text} ${text}`;
   const notes = [{ id: `note-${now}-${runId}`, at: now, runId, text }, ...state.notes.filter((n) => n.runId !== runId)];
   return { ...state, profile, runs, notes, plan: state.plan ? { ...state.plan, sessions } : state.plan };
 }

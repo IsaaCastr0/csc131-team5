@@ -63,7 +63,13 @@ test('demo day: a new runner with no mile time runs the benchmark on Demo GPS, a
   // A mile at about 7:20 predicts a 5K near 24 minutes.
   expect(s.profile!.base5kSec).toBeGreaterThan(23 * 60);
   expect(s.profile!.base5kSec).toBeLessThan(25.5 * 60);
-  expect(s.notes[0].text).toBe('Benchmark logged. Every target pace now comes from this run.');
+  expect(s.notes[0].text).toMatch(/^Benchmark logged: this mile points to a 2\d:\d\d 5K\. Your paces now build from it\.$/);
+  // Rating the benchmark keeps its result on the summary.
+  s = reduce(s, { type: 'effortRated', now: NOW + 3100 * 1000, runId: 'b1', feel: 4 });
+  const note = s.notes.find((n) => n.runId === 'b1')!;
+  expect(note.text).toStartWith('Benchmark logged: this mile points to a ');
+  expect(note.text).toEndWith('Hard is the point today. Your next run stays easy.');
+  expect(s.notes.filter((n) => n.runId === 'b1')).toHaveLength(1);
 });
 
 test('a replayed run records distance, auto-pauses at the stop, races the ghost and links to today', () => {
