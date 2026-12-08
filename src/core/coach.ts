@@ -208,7 +208,13 @@ function finishRun(state: State, now: number): State {
       if (effort && effort.distanceM > 1000) {
         const est = Math.round(riegel(effort.movingS, effort.distanceM, 5000));
         profile = { ...profile, base5kSec: est, paceScale: 1 };
-        notes.unshift({ id: `note-${now}-bench`, at: now, runId: run.id, text: `Benchmark logged: this mile points to a ${fmtDuration(est)} 5K. Your paces now build from it.` });
+        // Paces come from the best recent 5K, so say so when an older run still beats this one.
+        const recent = fiveKEstimate({ ...state, profile, runs: [run, ...state.runs] }, now);
+        const text =
+          recent < est - 5
+            ? `Benchmark logged: this mile points to a ${fmtDuration(est)} 5K. Your recent ${fmtDuration(recent)} 5K is faster, so your paces stay put.`
+            : `Benchmark logged: this mile points to a ${fmtDuration(est)} 5K. Your paces now build from it.`;
+        notes.unshift({ id: `note-${now}-bench`, at: now, runId: run.id, text });
       }
     }
   }

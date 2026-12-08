@@ -72,6 +72,24 @@ test('demo day: a new runner with no mile time runs the benchmark on Demo GPS, a
   expect(s.notes.filter((n) => n.runId === 'b1')).toHaveLength(1);
 });
 
+test('demo day with sample runs: a slower benchmark says the recent faster 5K still sets the paces', () => {
+  const sample = demoState(NOW);
+  let s = reduce(emptyState, { type: 'onboarded', now: NOW, answers: { name: 'Sam', goal: 'faster', runDays: [2, 4, 6], nonstopMin: 30, easyMile: 'unsure', units: 'mi' } });
+  // Replay onboarding keeps runs and routes (useFinishOnboarding).
+  s = { ...s, runs: sample.runs, routes: sample.routes };
+  const before = fiveKEstimate(s, NOW);
+  s = reduce(s, { type: 'runStarted', now: NOW, id: 'b2', sessionId: s.plan!.sessions[0].id });
+  const runner = demoRunner(demoPath('park'));
+  for (let i = 1; i <= 3000 && s.active; i++) {
+    if (s.active.stepIndex >= s.active.steps.length) break;
+    const kind = s.active.steps[s.active.stepIndex]?.pace;
+    s = reduce(s, { type: 'sampled', fix: runner.step(NOW + i * 1000, kind === 'benchmark' ? 310 : 400) });
+  }
+  s = reduce(s, { type: 'runFinished', now: NOW + 3001 * 1000 });
+  expect(fiveKEstimate(s, NOW + 3001 * 1000)).toBe(before);
+  expect(s.notes[0].text).toMatch(/^Benchmark logged: this mile points to a 2\d:\d\d 5K\. Your recent 2\d:\d\d 5K is faster, so your paces stay put\.$/);
+});
+
 test('a replayed run records distance, auto-pauses at the stop, races the ghost and links to today', () => {
   let s = demoState(NOW);
   const t = today(s, NOW);
