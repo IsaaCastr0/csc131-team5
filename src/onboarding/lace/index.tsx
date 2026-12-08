@@ -239,6 +239,7 @@ export default function LaceOnboarding() {
   const ema = useSharedValue(16.7);
   const lite = useSharedValue(0); // 1 = frames are dropping: switch off floats and rings
   const m = useSharedValue<Marks>(START);
+  const mj = useRef<Marks>(START);
   useFrameCallback((fi) => {
     'worklet';
     if (rec) {
@@ -288,9 +289,12 @@ export default function LaceOnboarding() {
   const who = (rec ? S.name.slice(0, typed) : name).trim();
   const page = ans.page;
 
-  // every input is one event through the shared reducer
+  // Every input is one event through the shared reducer, applied to the JS-side copy and then
+  // published. Writes from JS reach the UI thread later, so reading m back here could drop an
+  // event that was sent a moment earlier (two taps close together). mj is the only writer's copy.
   const send = (e: Omit<Ev, 'at'>) => {
-    m.set(apply(m.get(), { ...e, at: t.get() } as Ev));
+    mj.current = apply(mj.current, { ...e, at: t.get() } as Ev);
+    m.set(mj.current);
   };
   // picks: haptic on finger down too, and the keyboard gets out of the way
   const pick = (e: Omit<Ev, 'at'>) => {
@@ -299,9 +303,9 @@ export default function LaceOnboarding() {
     if (e.k === 'goal') Keyboard.dismiss();
   };
   const next = () => {
-    const before = m.value.page;
+    const before = mj.current.page;
     send({ k: 'next' });
-    if (m.value.page !== before) {
+    if (mj.current.page !== before) {
       Keyboard.dismiss();
       tap('medium');
     } else tap('light');
@@ -309,9 +313,10 @@ export default function LaceOnboarding() {
   // Android back: page 2 goes back to page 1, like the on-screen arrow
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      const M = m.get();
+      const M = mj.current;
       if (M.page !== 2) return M.page === 3;
-      m.set(apply(M, { k: 'back', at: t.get() }));
+      mj.current = apply(M, { k: 'back', at: t.get() });
+      m.set(mj.current);
       return true;
     });
     return () => sub.remove();
@@ -321,9 +326,9 @@ export default function LaceOnboarding() {
   const finish = useFinishOnboarding();
   const done = useRef(false);
   const go = () => {
-    if (rec || done.current || m.value.page !== 3) return;
+    if (rec || done.current || mj.current.page !== 3) return;
     done.current = true;
-    const M = m.value;
+    const M = mj.current;
     const answers: OnboardingAnswers = {
       name: who || 'Runner',
       goal: (GOALS[M.goal]?.id ?? 'consistent') as OnboardingAnswers['goal'],
@@ -468,7 +473,11 @@ export default function LaceOnboarding() {
     return { opacity: o, transform: [{ translateX: tc.x - 22 }, { translateY: tc.y - 22 }, { scale: 0.85 + 0.25 * seg(tau, 0, 0.42) }] };
   });
 
-  const { width, height } = useFrame();
+  // Size from the page's own layout: on Android the window can stop short of the gesture bar,
+  // and on a wide web page the app sits inside a phone frame.
+  const fr = useFrame();
+  const [box, setBox] = useState({ width: fr.width, height: fr.height });
+  const { width, height } = box;
   const k = Math.min(width / 402, height / 874);
   const ox = Math.max(0, (width / k - 402) / 2);
   const oy = Math.max(0, (height / k - 874) / 2);
@@ -484,7 +493,12 @@ export default function LaceOnboarding() {
   const dayHint = ['Pick 2 to 5. I’ll space out the hard days.', 'Pick 1 more day.', 'Pick at least 2 days.', '5 days max. Rest days help too.'][ans.hint];
 
   return (
-    <View style={[st.page, { backgroundColor: '#FFFFFF' }]}>
+    <View
+      style={[st.page, { backgroundColor: '#FFFFFF' }]}
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        if (Math.abs(w - width) > 0.5 || Math.abs(h - height) > 0.5) setBox({ width: w, height: h });
+      }}>
       <StatusBar style="dark" />
       <View style={[st.frame, { transform: [{ scale: k }] }]}>
         {/* welcome scene */}
