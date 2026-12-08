@@ -34,7 +34,7 @@ export default function Home() {
   const latest = state.runs.find((r) => r.id !== shown);
 
   return (
-    <TabPage title={greeting} sub={fmtDate(now)}>
+    <TabPage title={greeting} sub={fmtDate(now)} barTitle="Home">
       <FadeUp delay={0}>
         <TodayCard state={state} now={now} u={u} />
       </FadeUp>

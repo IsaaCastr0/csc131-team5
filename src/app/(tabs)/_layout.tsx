@@ -30,6 +30,7 @@ const TabButton = forwardRef<View, Btn>(({ icon, iconOn, label, web, index, slot
 
   const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value * press.value }] }));
   const onLayout = (e: LayoutChangeEvent) => {
+    if (!web) return; // phone buttons have fixed sizes, so their slots are known up front
     const { x, width } = e.nativeEvent.layout;
     const next = slots.value.slice();
     next[index] = { x, w: width };
@@ -69,7 +70,8 @@ export default function TabsLayout() {
   const C = useColors();
   const styles = useStyles();
   const reduced = useReducedMotion();
-  const slots = useSharedValue<Slot[]>([]);
+  // Phone: five fixed 58-point buttons, 2 apart, inside 5 points of padding. Web measures its labelled buttons.
+  const slots = useSharedValue<Slot[]>(frame.mode === 'web' ? [] : Array.from({ length: 5 }, (_, i) => ({ x: 5 + i * 60, w: 58 })));
   const sel = useSharedValue(0);
   const pill = useAnimatedStyle(() => {
     const s = slots.value[sel.value];
@@ -92,7 +94,7 @@ export default function TabsLayout() {
       <TabSlot style={{ flex: 1, minHeight: 0 }} />
       <View pointerEvents="box-none" style={[styles.wrap, web ? { top: 14, bottom: undefined } : { bottom: frame.insets.bottom + 10 }]}>
         <View style={[styles.bar, web && { padding: 4 }]}>
-          {Platform.OS !== 'web' && <BlurView intensity={40} tint={C.blur} style={StyleSheet.absoluteFill} />}
+          {Platform.OS === 'ios' && <BlurView intensity={40} tint={C.blur} style={StyleSheet.absoluteFill} />}
           <Animated.View pointerEvents="none" style={[styles.pill, web ? { top: 4, bottom: 4 } : { top: 5, bottom: 5 }, pill]} />
           {items.map((it, i) => (
             <TabTrigger key={it.name} name={it.name} asChild>
@@ -118,7 +120,7 @@ const useStyles = makeStyles((C) => ({
     padding: 5,
     borderRadius: 999,
     overflow: 'hidden',
-    backgroundColor: C.bar,
+    backgroundColor: Platform.OS === 'android' ? C.card : C.bar,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: C.line2,
     ...(C.shadow as object),
