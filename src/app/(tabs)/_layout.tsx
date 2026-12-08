@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { Redirect } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger, TabTriggerSlotProps } from 'expo-router/ui';
-import { forwardRef, useEffect } from 'react';
+import { forwardRef, useEffect, useState } from 'react';
 import { LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useStore } from '@/state/store';
@@ -79,8 +79,11 @@ export default function TabsLayout() {
     const to = (v: number) => (reduced ? v : withSpring(v, SPRING.slide));
     return { opacity: 1, transform: [{ translateX: to(s.x) }], width: to(s.w) };
   });
+  // A run left going when the app closed opens straight to it. Only on cold start: a run started from a tab
+  // keeps the tabs mounted underneath, so finishing goes back to them instead of rebuilding them.
+  const [openedMidRun] = useState(() => !!state.active);
   if (!state.profile) return <Redirect href="/onboarding" />;
-  if (state.active) return <Redirect href="/run/live" />;
+  if (openedMidRun && state.active) return <Redirect href="/run/live" />;
   const web = frame.mode === 'web';
   const items = [
     { name: 'index', href: '/', icon: 'home-outline', iconOn: 'home', label: 'Home' },

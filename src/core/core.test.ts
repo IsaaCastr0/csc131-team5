@@ -63,3 +63,25 @@ test('rating an easy run as too much eases the next hard session', () => {
   expect(after.type).toBe('easy');
   expect(s.notes[0].text).toContain('easy run');
 });
+
+test('a goal run keeps its own name and never ticks off a plan session; an open run counts for an easy day only', () => {
+  const finishOn = (type: 'intervals' | 'easy', start: { title?: string }) => {
+    let s = demoState(NOW);
+    const t = today(s, NOW);
+    if (t.kind !== 'session') throw new Error('no session');
+    s = { ...s, plan: { ...s.plan!, sessions: s.plan!.sessions.map((x) => (x.id === t.session.id ? { ...x, type, title: type === 'easy' ? 'Easy run' : 'Intervals' } : x)) } };
+    s = reduce(s, { type: 'runStarted', now: NOW, id: 'r1', ...start });
+    const runner = demoRunner(demoPath('park'));
+    for (let i = 1; i <= 300; i++) s = reduce(s, { type: 'sampled', fix: runner.step(NOW + i * 1000, 340) });
+    s = reduce(s, { type: 'runFinished', now: NOW + 301 * 1000 });
+    return { run: s.runs.find((r) => r.id === 'r1')!, session: s.plan!.sessions.find((x) => x.id === t.session.id)! };
+  };
+  const goal = finishOn('easy', { title: '30 min run' });
+  expect(goal.run.title).toBe('30 min run');
+  expect(goal.run.sessionId).toBeUndefined();
+  const openOnIntervals = finishOn('intervals', {});
+  expect(openOnIntervals.run.sessionId).toBeUndefined();
+  expect(openOnIntervals.run.title).not.toBe('Intervals');
+  const openOnEasy = finishOn('easy', {});
+  expect(openOnEasy.run.sessionId).toBe(openOnEasy.session.id);
+});

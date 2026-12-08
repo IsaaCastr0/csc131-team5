@@ -41,13 +41,15 @@ export function thisWeek(state: State, now: number): WeekSummary {
     const session = state.plan?.sessions.find((s) => s.date === key);
     const runs = state.runs.filter((r) => dayKey(r.startedAt) === key);
     const status = session ? statusOf(session, today) : undefined;
+    // A plan day follows its session: a free run on an intervals day doesn't make the intervals done.
+    // A run still fills a rest day, and a past day you ran on instead of the session.
     let mark: DayMark;
-    if (status === 'done' || runs.length) mark = 'done';
+    if (status === 'done') mark = 'done';
     else if (status === 'skipped') mark = 'skipped';
-    else if (status === 'missed') mark = 'missed';
+    else if (status === 'missed') mark = runs.length ? 'done' : 'missed';
     else if (status === 'today') mark = 'today';
     else if (status === 'upcoming') mark = 'planned';
-    else mark = 'rest';
+    else mark = runs.length ? 'done' : 'rest';
     days.push({ key, day: (i + 1) % 7, isToday: key === today, mark, session, runs });
   }
   const sessions = days.flatMap((d) => (d.session ? [d.session] : []));

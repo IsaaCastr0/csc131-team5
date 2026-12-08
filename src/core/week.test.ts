@@ -59,3 +59,14 @@ test('week range labels', () => {
   expect(weekRangeLabel('2026-12-07')).toBe('Dec 7 – 13');
   expect(weekRangeLabel('2026-11-30')).toBe('Nov 30 – Dec 6');
 });
+
+test('a free run today leaves today open while its session is still to do', () => {
+  const s = demoState(NOW);
+  const w0 = thisWeek(s, NOW);
+  const t = w0.days.find((d) => d.isToday)!;
+  s.runs.push({ ...s.runs[0], id: 'free-today', sessionId: undefined, startedAt: dayStart(t.key) + 7 * 3_600_000 });
+  const w = thisWeek(s, NOW);
+  expect(w.days.find((d) => d.isToday)!.mark).toBe('today');
+  expect(w.runs).toBe(w0.runs + 1);
+  expect(w.done).toBe(w0.done);
+});

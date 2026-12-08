@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { FEEL_LABELS, paceFor } from '@/core/coach';
@@ -56,7 +56,8 @@ export default function RunSummary() {
   const route = state.routes.find((r) => r.id === run.routeId);
   const sp = splits(run.cum, unitMeters(u));
   const avg = run.movingS / (run.distanceM / 1000);
-  const close = () => (isFresh ? router.replace('/') : router.canGoBack() ? router.back() : router.replace('/'));
+  // Back to where the run started (Home, Plans or the Run tab), with no tab switch mid-animation.
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const top = frame.insets.top + (frame.mode === 'web' ? 24 : 8);
   const roundBtn = { width: 38, height: 38, borderRadius: 19, backgroundColor: C.fill, alignItems: 'center' as const, justifyContent: 'center' as const };
   const paceLine = `${fmtPace(avg, u)} /${u}`;
@@ -64,6 +65,8 @@ export default function RunSummary() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
+      {/* A fresh summary fades away to reveal where the run began; past runs keep the usual slide. */}
+      {isFresh && <Stack.Screen options={{ animation: 'fade' }} />}
       <ScrollView contentContainerStyle={{ paddingTop: top, paddingBottom: frame.insets.bottom + 34, paddingHorizontal: frame.mode === 'web' ? 24 : 20, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
         <View style={{ width: '100%', maxWidth: 560 }}>
           <Row style={{ justifyContent: 'space-between', marginBottom: 26 }}>
@@ -254,7 +257,7 @@ export default function RunSummary() {
                   <Press
                     onPress={() => {
                       dispatch({ type: 'runDeleted', runId: run.id });
-                      router.replace('/');
+                      close();
                     }}
                     style={{ paddingHorizontal: 10, paddingVertical: 8 }}
                     accessibilityLabel="Delete run">

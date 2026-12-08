@@ -69,6 +69,7 @@ export function reduce(state: State, e: Event): State {
         title: session?.title ?? e.workout?.title ?? e.title ?? timeOfDayTitle(e.now),
         sessionId: session?.id,
         sessionType: session?.type ?? e.workout?.type,
+        goalRun: !session && !e.workout && !!e.title,
         steps: session?.steps ?? e.workout?.steps ?? [],
         units: p.units,
       });
@@ -127,6 +128,9 @@ export function reduce(state: State, e: Event): State {
   }
 }
 
+/** Plan days an open run can stand in for: no reps, no target pace changes. */
+const OPEN_RUN_FITS: SessionType[] = ['easy', 'long', 'recovery'];
+
 function timeOfDayTitle(ms: number) {
   const h = new Date(ms).getHours();
   return h < 5 ? 'Night run' : h < 12 ? 'Morning run' : h < 17 ? 'Afternoon run' : h < 21 ? 'Evening run' : 'Night run';
@@ -144,10 +148,13 @@ function finishRun(state: State, now: number): State {
   if (done.last && track.length) track.push([done.last.lat, done.last.lng]);
   const cum: CumPoint[] = [[0, 0], ...done.track.map(([, , d, m]) => [d, m] as CumPoint), [done.distanceM, done.movingS]];
 
-  // Link to a session: the one started from, or today's unlinked one.
+  // Link to a session: the one started from, or, for a plain open run, today's easy or long run.
+  // Goal runs, guided workouts and structured days (intervals, tempo...) never get linked by accident,
+  // so a 10 minute jog can't show up as "Intervals" or tick off a workout it wasn't.
   const todayKey = dayKey(a.startedAt);
   let sessionId = a.sessionId;
-  if (!sessionId && !a.sessionType) sessionId = state.plan?.sessions.find((s) => s.date === todayKey && !s.runId && !s.skipped)?.id;
+  if (!sessionId && !a.sessionType && !a.goalRun)
+    sessionId = state.plan?.sessions.find((s) => s.date === todayKey && !s.runId && !s.skipped && OPEN_RUN_FITS.includes(s.type))?.id;
   const session = state.plan?.sessions.find((s) => s.id === sessionId);
 
   const run: Run = {

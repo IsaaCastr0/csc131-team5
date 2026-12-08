@@ -242,7 +242,7 @@ function WeekCard({ state, now, u }: { state: State; now: number; u: Units }) {
       <Stats
         items={[
           hasPlan
-            ? { value: `${w.done} of ${w.planned}`, label: 'Runs done', n: w.done, format: (v) => `${Math.round(v)} of ${w.planned}` }
+            ? { value: `${w.done} of ${w.planned}`, label: 'Plan runs done', n: w.done, format: (v) => `${Math.round(v)} of ${w.planned}` }
             : { value: String(w.runs), label: w.runs === 1 ? 'Run' : 'Runs', n: w.runs, format: (v) => String(Math.round(v)) },
           { value: fmtDist(w.distanceM, u, 1), label: u === 'mi' ? 'Miles run' : 'Km run', n: w.distanceM / unitM(u), format: (v) => v.toFixed(1) },
           { value: fmtMinutes(w.movingS), label: 'Time running', n: w.movingS, format: fmtMinutes },

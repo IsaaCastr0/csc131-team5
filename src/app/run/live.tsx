@@ -29,7 +29,13 @@ import { useSheet } from '@/ui/sheet';
 type Source = { now: () => number; stop: (how?: 'finished' | 'discarded') => void; setPaused: (p: boolean) => void };
 
 export default function LiveRun() {
-  const { state, dispatch } = useStore();
+  const { state: storeState, dispatch } = useStore();
+  // Once the run is finished or discarded, hold its last frame so the next screen slides in over it.
+  // Without this the store's "no active run" would flash the ready screen for a moment.
+  const [leaving, setLeaving] = useState(false);
+  const held = useRef(storeState);
+  if (!leaving) held.current = storeState;
+  const state = leaving ? held.current : storeState;
   const params = useLocalSearchParams<{ sessionId?: string; workoutId?: string; goal?: string; target?: string; go?: string }>();
   const frame = useFrame();
   const sheet = useSheet();
@@ -277,6 +283,7 @@ export default function LiveRun() {
   const finish = (force = false) => {
     if (!force && (L?.distanceM ?? 0) < 100) return setConfirmShort(true);
     const id = state.active!.id;
+    setLeaving(true);
     source.current?.stop('finished');
     source.current = null;
     hush();
@@ -285,10 +292,13 @@ export default function LiveRun() {
     router.replace({ pathname: '/run/[id]', params: { id, fresh: '1' } });
   };
   const discard = () => {
+    setLeaving(true);
     source.current?.stop('discarded');
     source.current = null;
     dispatch({ type: 'runDiscarded' });
-    router.replace('/');
+    // Back to wherever the run was started from (Home, Plans or the Run tab). A restored run has nothing behind it.
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   const activeTrack = state.active?.track;

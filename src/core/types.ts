@@ -123,6 +123,8 @@ export type ActiveRun = {
   title: string;
   sessionId?: string;
   sessionType?: SessionType;
+  /** Started from the Run tab with a time or distance goal: it keeps its own name and never counts as a plan session. */
+  goalRun?: boolean;
   phase: 'running' | 'paused' | 'autopaused';
   lastAt: number;
   movingS: number;

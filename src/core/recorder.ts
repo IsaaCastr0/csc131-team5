@@ -28,6 +28,7 @@ export function startActive(o: {
   title: string;
   sessionId?: string;
   sessionType?: ActiveRun['sessionType'];
+  goalRun?: boolean;
   steps: Step[];
   units: Units;
 }): ActiveRun {
@@ -38,6 +39,7 @@ export function startActive(o: {
     title: o.title,
     sessionId: o.sessionId,
     sessionType: o.sessionType,
+    ...(o.goalRun ? { goalRun: true } : {}),
     phase: 'running',
     lastAt: o.now,
     movingS: 0,
