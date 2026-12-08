@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Battery from 'expo-battery';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
@@ -12,6 +13,8 @@ import type { Fix } from '@/core/types';
  */
 
 export const RUN_TASK = 'healthtrack-run-location';
+/** Expo Go has no background location on a phone: the calls only warn and no fix ever arrives. */
+const EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 const LOGS_KEY = 'healthtrack/tracklogs/v1';
 const MODE_KEY = 'healthtrack/gpsmode/v1';
 const MAX_LOGS = 12;
@@ -79,6 +82,8 @@ export async function startRunGps(o: { runId: string; onFix: (f: Fix) => void })
     nextIsTrack = false;
   }
   try {
+    // In Expo Go use the foreground watch; a real build (Xcode, EAS) takes the background path.
+    if (EXPO_GO) throw new Error('Expo Go');
     if (await Location.hasStartedLocationUpdatesAsync(RUN_TASK)) await Location.stopLocationUpdatesAsync(RUN_TASK);
     await Location.startLocationUpdatesAsync(RUN_TASK, {
       ...GPS_MODES[mode].opts,
@@ -109,7 +114,7 @@ export async function stopRunGps(how: 'finished' | 'discarded' | 'detached') {
   listener = null;
   watch?.remove();
   watch = null;
-  if (Platform.OS !== 'web') {
+  if (Platform.OS !== 'web' && !EXPO_GO) {
     try {
       if (await Location.hasStartedLocationUpdatesAsync(RUN_TASK)) await Location.stopLocationUpdatesAsync(RUN_TASK);
     } catch {}

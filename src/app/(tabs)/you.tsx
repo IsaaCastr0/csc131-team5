@@ -5,6 +5,7 @@ import { Animated, Platform, Pressable, ScrollView, StyleSheet, TextInput, View,
 import { raceEstimates, records } from '@/core/coach';
 import { fmtMonthYear, fmtShortDate } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtHours, fmtPace } from '@/core/format';
+import { demoState } from '@/core/demo';
 import { GOAL_INFO } from '@/core/planner';
 import { useNow, useStore } from '@/state/store';
 import { RouteTrace } from '@/ui/charts';
@@ -24,6 +25,7 @@ export default function You() {
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [erase, setErase] = useState(false);
+  const [sample, setSample] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const p = state.profile;
   if (!p) return null;
@@ -200,6 +202,26 @@ export default function You() {
   const data = (
     <View>
       <Card style={{ padding: 0, overflow: 'hidden' }}>
+        {/* Demo day: replay the first-run flow without losing runs, or fill the app with sample runs. */}
+        <SettingRow label="Replay onboarding" sub="Your runs stay" chevron onPress={() => router.push('/onboarding')} />
+        {sample ? (
+          <View style={{ padding: 14 }}>
+            <Row style={{ gap: 10 }}>
+              <Button kind="secondary" label="Cancel" style={{ flex: 1 }} onPress={() => setSample(false)} />
+              <Button
+                label="Load sample runs"
+                style={{ flex: 1 }}
+                onPress={() => {
+                  dispatch({ type: 'demoSeeded', state: demoState(Date.now()) });
+                  tap('success');
+                  setSample(false);
+                }}
+              />
+            </Row>
+          </View>
+        ) : (
+          <SettingRow label="Load sample runs" sub="Replaces your data with 8 weeks of runs" onPress={() => setSample(true)} />
+        )}
         {erase ? (
           <View style={{ padding: 14 }}>
             <Row style={{ gap: 10 }}>

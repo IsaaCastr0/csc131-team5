@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { live, paceFor } from '@/core/coach';
 import { demoPath, demoRunner, loopPath } from '@/core/demo';
@@ -50,7 +50,16 @@ export default function LiveRun() {
   const [planned, setPlanned] = useState<LatLng[] | undefined>();
   const hrRef = useRef(84);
   useFocusEffect(useCallback(() => setWarmed(isWarmed()), []));
-  const demo = p.demoGps || gpsDenied;
+  // Demo GPS only when it is switched on. A denied permission says so instead of faking a run.
+  const demo = p.demoGps;
+  // Coming back from Settings re-checks the location permission.
+  const [permTick, setPermTick] = useState(0);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setPermTick((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, []);
   const source = useRef<Source | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -74,6 +83,7 @@ export default function LiveRun() {
       try {
         const perm = await Location.requestForegroundPermissionsAsync();
         if (perm.status !== 'granted') return setGpsDenied(true);
+        setGpsDenied(false);
         sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (loc) => {
           const fix = { t: loc.timestamp, lat: loc.coords.latitude, lng: loc.coords.longitude, acc: loc.coords.accuracy ?? 50 };
           setGpsFix(fix);
@@ -83,7 +93,7 @@ export default function LiveRun() {
       }
     })();
     return () => sub?.remove();
-  }, [p.demoGps, running]);
+  }, [p.demoGps, running, permTick]);
 
   const startSource = () => {
     if (demo) {
@@ -244,6 +254,19 @@ export default function LiveRun() {
                   </Row>
                 ))}
               </View>
+            )}
+
+            {gpsDenied && !demo && (
+              <Press onPress={() => Linking.openSettings().catch(() => {})} style={styles.warmRow} accessibilityLabel="Location is off. Open Settings">
+                <View style={styles.warmIcon}>
+                  <Ionicons name="location" size={21} color={C.danger} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <T style={styles.warmTitle}>Location is off</T>
+                  <T style={styles.warmSub}>Turn it on in Settings so Lace can measure distance and pace.</T>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={C.grey2} />
+              </Press>
             )}
 
             <Press onPress={() => router.push({ pathname: '/warmup', params: { sessionId: params.sessionId ?? '', workoutId: params.workoutId ?? '' } })} style={styles.warmRow} accessibilityLabel={warmed ? 'Warmed up' : 'Warm up first'}>

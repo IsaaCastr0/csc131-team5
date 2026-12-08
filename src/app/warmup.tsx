@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { COOLDOWN, WARMUP } from '@/core/library';
 import { useStore } from '@/state/store';
+import { hush, say } from '@/state/voice';
 import { markWarmed } from '@/state/warmed';
 import { makeStyles, useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
@@ -27,7 +27,7 @@ export default function Warmup() {
   const voice = state.profile?.voice ?? true;
 
   const done = () => {
-    Speech.stop();
+    hush();
     if (!cool) markWarmed();
     router.back();
   };
@@ -43,7 +43,7 @@ export default function Warmup() {
   };
 
   useEffect(() => {
-    if (voice) Speech.speak(`${drill.name}. ${drill.cue}`, { rate: 1 });
+    if (voice) say(`${drill.name}. ${drill.cue}`, 1);
   }, [i]);
   useEffect(() => {
     if (paused) return;
