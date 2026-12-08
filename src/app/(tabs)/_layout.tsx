@@ -9,11 +9,13 @@ import { makeStyles, useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { IconName, T, tap } from '@/ui/kit';
 
-type Btn = TabTriggerSlotProps & { icon: IconName; iconOn: IconName; label: string; web: boolean };
+type Btn = TabTriggerSlotProps & { icon: IconName; iconOn: IconName; label: string; web: boolean; clay?: boolean };
 
-const TabButton = forwardRef<View, Btn>(({ icon, iconOn, label, web, isFocused, onPress, ...props }, ref) => {
+const TabButton = forwardRef<View, Btn>(({ icon, iconOn, label, web, clay, isFocused, onPress, ...props }, ref) => {
   const C = useColors();
   const styles = useStyles();
+  // The Run button is always clay, so starting a run is one obvious tap from any tab.
+  const fg = clay ? C.onClay : isFocused ? C.onInk : C.grey;
   return (
     <Pressable
       ref={ref}
@@ -22,10 +24,12 @@ const TabButton = forwardRef<View, Btn>(({ icon, iconOn, label, web, isFocused, 
         tap();
         onPress?.(e);
       }}
+      accessibilityRole="tab"
       accessibilityLabel={label}
-      style={[styles.btn, web && styles.btnWeb, isFocused && styles.btnOn]}>
-      <Ionicons name={isFocused ? iconOn : icon} size={web ? 17 : 21} color={isFocused ? C.onInk : C.grey} />
-      {web && <T style={{ fontSize: 14, fontWeight: '600', color: isFocused ? C.onInk : C.grey }}>{label}</T>}
+      accessibilityState={{ selected: !!isFocused }}
+      style={[styles.btn, web && styles.btnWeb, isFocused && styles.btnOn, clay && styles.btnClay, clay && isFocused && styles.btnClayOn]}>
+      <Ionicons name={isFocused ? iconOn : icon} size={web ? 17 : 21} color={fg} />
+      {web && <T style={{ fontSize: 14, fontWeight: '600', color: fg }}>{label}</T>}
     </Pressable>
   );
 });
@@ -39,8 +43,10 @@ export default function TabsLayout() {
   if (state.active) return <Redirect href="/run/live" />;
   const web = frame.mode === 'web';
   const items = [
-    { name: 'index', href: '/', icon: 'stats-chart-outline', iconOn: 'stats-chart', label: 'Today' },
-    { name: 'plan', href: '/plan', icon: 'barbell-outline', iconOn: 'barbell', label: 'Plan' },
+    { name: 'index', href: '/', icon: 'home-outline', iconOn: 'home', label: 'Home' },
+    { name: 'plan', href: '/plan', icon: 'calendar-outline', iconOn: 'calendar', label: 'Plans' },
+    { name: 'start', href: '/start', icon: 'footsteps-outline', iconOn: 'footsteps', label: 'Run', clay: true },
+    { name: 'activity', href: '/activity', icon: 'stats-chart-outline', iconOn: 'stats-chart', label: 'Activity' },
     { name: 'you', href: '/you', icon: 'person-outline', iconOn: 'person', label: 'You' },
   ] as const;
   return (
@@ -51,7 +57,7 @@ export default function TabsLayout() {
           {Platform.OS !== 'web' && <BlurView intensity={40} tint={C.blur} style={StyleSheet.absoluteFill} />}
           {items.map((it) => (
             <TabTrigger key={it.name} name={it.name} asChild>
-              <TabButton icon={it.icon} iconOn={it.iconOn} label={it.label} web={web} />
+              <TabButton icon={it.icon} iconOn={it.iconOn} label={it.label} web={web} clay={'clay' in it && it.clay} />
             </TabTrigger>
           ))}
         </View>
@@ -82,4 +88,6 @@ const useStyles = makeStyles((C) => ({
   btn: { width: 56, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   btnWeb: { width: 'auto', flexDirection: 'row', gap: 7, paddingHorizontal: 16, height: 38 },
   btnOn: { backgroundColor: C.ink },
+  btnClay: { backgroundColor: C.clay, marginHorizontal: 4 },
+  btnClayOn: { transform: [{ scale: 1.06 }] },
 }));

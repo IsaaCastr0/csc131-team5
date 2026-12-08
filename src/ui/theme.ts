@@ -26,6 +26,11 @@ const light = {
   accentInk: '#9C4F2F',
   accentBg: '#F3ECE8',
   onAccent: '#FFFFFF', // icons only on accent; no body text on accent fills
+  // the full-page running screen and the Start button: one clay color with dark type on it
+  clay: '#B8623F',
+  onClay: '#0B0B0C',
+  onClay2: '#3D1D10', // labels on clay; large text and marks only
+  clayTrack: 'rgba(11,11,12,0.16)', // progress track and quiet dots on clay
   // state
   good: '#5E7D5A', // done, on target
   goodInk: '#4C6A48',
@@ -88,6 +93,10 @@ const dark: Palette = {
   accentInk: '#DD8D69',
   accentBg: '#3A2A22',
   onAccent: '#161513',
+  clay: '#D27D57',
+  onClay: '#161513',
+  onClay2: '#4A2516',
+  clayTrack: 'rgba(22,21,19,0.2)',
   good: '#8DAE88',
   goodInk: '#8DAE88',
   goodBg: '#253024',
@@ -139,6 +148,7 @@ export const contrastPairs: [keyof Palette, keyof Palette, number][] = [
   ['accentInk', 'bg', 4.5], ['accentInk', 'card', 4.5], ['accentInk', 'accentBg', 4.5],
   ['quiet', 'bg', 3], ['quiet', 'card', 3], ['quiet', 'fill', 3],
   ['accent', 'bg', 3], ['accent', 'card', 3], ['onAccent', 'accent', 3],
+  ['onClay', 'clay', 4.5], ['onClay2', 'clay', 3],
   ['goodInk', 'bg', 4.5], ['goodInk', 'card', 4.5], ['goodInk', 'goodBg', 4.5],
   ['good', 'bg', 3], ['good', 'card', 3],
   ['warn', 'bg', 4.5], ['warn', 'card', 4.5],
