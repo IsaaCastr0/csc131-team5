@@ -61,7 +61,7 @@ export const DAYS = [
 export const LEVELS = [
   { v: 5, label: 'Just starting out', short: 'Just starting' },
   { v: 10, label: 'I can jog about 10 minutes', short: '10 min nonstop' },
-  { v: 20, label: 'I run 20 to 30 minutes sometimes', short: '20–30 min runs' },
+  { v: 20, label: 'I run 20 to 30 minutes sometimes', short: '20–30 min' },
   { v: 30, label: 'I run 30+ minutes most weeks', short: '30+ min runs' },
   { v: 45, label: 'I run 45+ minutes easily', short: '45+ min runs' },
 ];

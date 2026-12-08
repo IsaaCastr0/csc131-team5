@@ -4,7 +4,7 @@ A running coach that tells you what to run today. Built as HealthTrack for CSC 1
 
 <a href="docs/lace-iphone.mp4"><img src="docs/lace-iphone.gif" width="300" alt="Lace on an iPhone: onboarding, then the Home, Plans, Run, Activity and You tabs"></a>
 
-[Watch the full video on iPhone](docs/lace-iphone.mp4), from first launch through every tab.
+[Watch the full video](docs/lace-iphone.mp4) (82 seconds, iPhone Simulator on iOS 27): first launch, setup, then the tabs.
 
 Lace builds a 6-week plan from your goals, picks today's run, records it with GPS, and adjusts the plan from how each run felt. All data stays on the phone. No accounts, no server.
 

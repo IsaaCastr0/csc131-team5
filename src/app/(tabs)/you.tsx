@@ -77,7 +77,11 @@ export default function You() {
           <T style={{ color: C.ink2, fontSize: 14, marginBottom: 5 }}>{`Goal ${fmtDuration(f.goal)} · ${f.est > f.goal ? `${fmtDuration(f.est - f.goal)} to go` : 'reached'}`}</T>
         </Row>
         <T style={{ color: C.grey, fontSize: 13, marginTop: 2, marginBottom: 14 }}>
-          {f.fourWeeksAgo > f.est ? `From your runs in the last 6 weeks. ${fmtDuration(f.fourWeeksAgo - f.est)} faster than 4 weeks ago.` : 'From your runs in the last 6 weeks. A benchmark run sharpens it.'}
+          {!state.runs.some((r) => r.startedAt >= now - 42 * 86_400_000)
+            ? 'From what you told us at setup. Your first runs will sharpen it.'
+            : f.fourWeeksAgo > f.est
+              ? `From your runs in the last 6 weeks. ${fmtDuration(f.fourWeeksAgo - f.est)} faster than 4 weeks ago.`
+              : 'From your runs in the last 6 weeks. A benchmark run sharpens it.'}
         </T>
         <ProgressDots value={Math.max(f.est, f.goal)} start={f.start + 30} goal={f.goal} classic />
       </View>
