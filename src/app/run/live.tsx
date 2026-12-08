@@ -25,6 +25,7 @@ import { Breathe, Bump, Dots, PopIn, Trail } from '@/ui/moves';
 import { goalFromParams, goalFromTitle, goalProgress, goalShort, goalSpoken, goalTitle, type RunGoal } from '@/ui/rungoal';
 import { Paywall } from '@/ui/sheets';
 import { useSheet } from '@/ui/sheet';
+import { TRACK_LAP_MS, TrackHero } from '@/ui/trackhero';
 
 type Source = { now: () => number; stop: (how?: 'finished' | 'discarded') => void; setPaused: (p: boolean) => void };
 
@@ -326,8 +327,13 @@ export default function LiveRun() {
     const why = session?.why ?? workout?.blurb ?? (paramGoal ? goalWhy(paramGoal) : 'No targets. Just run.');
     const shape = runShape(state, steps, u);
     const stats = readyStats(state, steps, shape, session?.estMinutes, paramGoal, u);
+    // The benchmark opens with a lap of the track; the details land as the lap finishes.
+    const benchmark = session?.type === 'benchmark';
+    const firstRun = state.runs.length === 0;
+    const heroW = Math.min(frame.width - 40, 340);
     let k = 0;
-    const next = () => STAGGER * k++;
+    const intro = benchmark && !compact;
+    const next = () => (intro ? TRACK_LAP_MS - 120 : 0) + STAGGER * k++;
     return (
       <View style={styles.screen}>
         <View style={[{ flex: 1, paddingTop: top, paddingBottom: bottom, paddingHorizontal: 20 }, wrap]}>
@@ -339,6 +345,16 @@ export default function LiveRun() {
           </View>
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.readyScroll} showsVerticalScrollIndicator={false}>
+            {intro && (
+              <View style={styles.hero}>
+                <TrackHero width={heroW} />
+              </View>
+            )}
+            {benchmark && firstRun && (
+              <PopIn delay={next()}>
+                <T style={styles.readyEyebrow}>Your first run</T>
+              </PopIn>
+            )}
             <PopIn delay={next()}>
               <T style={styles.readyTitle} accessibilityRole="header">{title}</T>
             </PopIn>
@@ -373,13 +389,13 @@ export default function LiveRun() {
             </PopIn>
           </ScrollView>
 
-          <View style={styles.footer}>
+          <PopIn delay={intro ? next() : 0} style={styles.footer}>
             <Breathe on={count === null}>
               <Press onPress={begin} style={[styles.controlButton, styles.startControl]} scale={0.96} accessibilityLabel="Start run">
                 <T style={styles.startText}>Start</T>
               </Press>
             </Breathe>
-          </View>
+          </PopIn>
         </View>
         {count !== null && <Countdown n={count} />}
       </View>
@@ -923,6 +939,8 @@ const useStyles = makeStyles((C) => ({
   gpsText: { color: C.ink2, fontWeight: '700', fontSize: 12 },
   gpsRun: { backgroundColor: C.runTrack },
   readyScroll: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: 24, paddingBottom: 28 },
+  hero: { flex: 1, minHeight: 150, alignItems: 'center', justifyContent: 'center', paddingBottom: 18 },
+  readyEyebrow: { color: C.grey, fontSize: 13, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 8 },
   readyTitle: { color: C.ink, fontSize: 44, lineHeight: 48, fontWeight: '800', letterSpacing: -1.8 },
   readyWhy: { color: C.grey, fontSize: 17, lineHeight: 23, marginTop: 10 },
   statRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 26, rowGap: 14, marginTop: 30 },

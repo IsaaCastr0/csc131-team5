@@ -111,7 +111,7 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
           <Eyebrow>Today</Eyebrow>
           {weekPill}
         </Row>
-        <HeroHead title="Rest day" why="Rest is when the training sinks in. An easy walk is fine." />
+        <HeroHead title="Rest day" why="Rest is part of the plan. A walk is fine." />
         {next ? <NextUp session={next} now={now} /> : null}
         <Button style={{ marginTop: 18 }} kind="secondary" label="Run anyway" onPress={() => router.push('/start')} />
       </Card>
@@ -181,10 +181,13 @@ function NextUp({ session, now }: { session: Session; now: number }) {
   return (
     <Press onPress={() => sheet.open(<SessionSheet session={session} state={state} now={now} />)} style={styles.next} scale={0.98} accessibilityLabel={`Next run: ${session.title}, ${when}`}>
       <View style={{ flex: 1 }}>
-        <T style={{ color: C.grey, fontSize: 13 }}>Next run</T>
-        <T style={{ fontSize: 17, fontWeight: '700', marginTop: 2 }}>{session.title}</T>
+        {/* Small line on top (label left, day right, same baseline), the run's name gets the full width below. */}
+        <Row style={{ alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+          <T style={{ color: C.grey, fontSize: 13 }}>Next run</T>
+          <T style={{ color: C.grey, fontSize: 13, fontWeight: '600' }}>{`${when} · ${session.estMinutes} min`}</T>
+        </Row>
+        <T style={{ fontSize: 17, fontWeight: '700', marginTop: 2 }} numberOfLines={1}>{session.title}</T>
       </View>
-      <T style={{ color: C.ink2, fontSize: 15, fontWeight: '600' }}>{`${when} · ${session.estMinutes} min`}</T>
       <Ionicons name="chevron-forward" size={16} color={C.grey2} />
     </Press>
   );

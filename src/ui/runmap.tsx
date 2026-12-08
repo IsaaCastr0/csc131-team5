@@ -56,7 +56,7 @@ export function RunMap({ granted, style, dotOffset = 0 }: { granted: boolean; st
   }
 
   if (!REAL || !granted || !region) {
-    return <QuietMap style={style} dot={granted && !REAL} dotOffset={dotOffset} />;
+    return <QuietMap style={style} dot={false} dotOffset={dotOffset} />;
   }
 
   return (
@@ -65,11 +65,7 @@ export function RunMap({ granted, style, dotOffset = 0 }: { granted: boolean; st
         ref={ref}
         style={{ flex: 1 }}
         initialRegion={region}
-        showsUserLocation
-        onUserLocationChange={(e) => {
-          const c = e.nativeEvent.coordinate;
-          if (c) recenter(c.latitude, c.longitude);
-        }}
+        // No blue dot here: the map is the backdrop under START, centered on you. The run screen shows where you are.
         mapPadding={{ top: dotOffset * 2, right: 0, bottom: 0, left: 0 }}
         scrollEnabled={false}
         zoomEnabled={false}

@@ -58,7 +58,7 @@ export function reduce(state: State, e: Event): State {
         // No pace yet: the first session becomes a gentle benchmark so paces are real from week 1.
         const first = plan.sessions[0];
         // Always a mile here, even for "go longer": a first-day 5K time trial is too much.
-        plan.sessions[0] = { ...makeSession('benchmark', first.date, 0, { ...profile, goal: 'faster' }, base5kSec), why: 'Run it comfortably hard. It sets every pace after it.' };
+        plan.sessions[0] = { ...makeSession('benchmark', first.date, 0, { ...profile, goal: 'faster' }, base5kSec), why: 'Run it comfortably hard. It shows where you start, and every pace builds from it.' };
       }
       return { version: 1, profile, plan, runs: [], routes: [], notes: [] };
     }
