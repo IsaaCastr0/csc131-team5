@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { router, useIsFocused } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -154,7 +155,9 @@ export default function You() {
             ) : (
               <View style={{ alignItems: 'flex-end' }}>
                 <T style={{ fontWeight: '800', fontSize: 16, fontVariant: ['tabular-nums'] }}>{fmtDuration(r.seconds)}</T>
-                <T style={{ color: C.grey, fontSize: 12, marginTop: 1 }}>{`${fmtPace(r.seconds / (r.distanceM / 1000), u)} /${u}`}</T>
+                {Math.abs(r.distanceM - (u === 'mi' ? 1609.344 : 1000)) > 1 && (
+                  <T style={{ color: C.grey, fontSize: 12, marginTop: 1 }}>{`${fmtPace(r.seconds / (r.distanceM / 1000), u)} /${u}`}</T>
+                )}
               </View>
             )}
           </RowShell>
@@ -247,7 +250,7 @@ export default function You() {
           <SettingRow label="Erase all my data" danger onPress={() => setErase(true)} last />
         )}
       </Card>
-      <T style={{ color: C.grey, fontSize: 12, textAlign: 'center', marginTop: 8 }}>Everything is stored on this device only.</T>
+      <T style={{ color: C.grey, fontSize: 12, textAlign: 'center', marginTop: 8 }}>{`Lace ${Constants.expoConfig?.version ?? ''} · Everything is stored on this device only.`}</T>
     </View>
   );
 

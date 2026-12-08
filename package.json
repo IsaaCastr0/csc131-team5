@@ -46,8 +46,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "bun test src/core",
-    "check": "tsc --noEmit && bun test src/core"
+    "test": "bun test src",
+    "check": "tsc --noEmit && bun test src"
   },
   "private": true
 }

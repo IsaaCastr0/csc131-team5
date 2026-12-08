@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import { useIsFocused } from 'expo-router';
 import { ReactNode, useEffect } from 'react';
 import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, scrollTo, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { makeStyles, useColors } from './appearance';
 import { useFrame } from './frame';
 import { T } from './kit';
@@ -36,6 +36,9 @@ export function ScreenHeader({ title, sub, right, style }: { title: string; sub?
   );
 }
 
+/** Scroll offset where the small glass bar is fully in. */
+const BAR_AT = 72;
+
 /**
  * A scrolling tab page with the shared header and paddings.
  * Motion: the page glides in each time its tab is picked; the big title stretches when you pull down,
@@ -52,8 +55,20 @@ export function TabPage({ title, sub, right, children, contentStyle, barTitle }:
   const web = frame.mode === 'web';
 
   const y = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    y.value = e.contentOffset.y;
+  const ref = useAnimatedRef<Animated.ScrollView>();
+  // Like iOS large titles: never rest half-faded. Settle fully open or fully tucked into the bar.
+  const settle = (at: number) => {
+    'worklet';
+    if (at > 0 && at < BAR_AT) scrollTo(ref, 0, at < BAR_AT / 2 ? 0 : BAR_AT, true);
+  };
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      y.value = e.contentOffset.y;
+    },
+    onEndDrag: (e) => {
+      if (Math.abs(e.velocity?.y ?? 0) < 0.05) settle(e.contentOffset.y);
+    },
+    onMomentumEnd: (e) => settle(e.contentOffset.y),
   });
 
   const enter = useSharedValue(1);
@@ -68,12 +83,13 @@ export function TabPage({ title, sub, right, children, contentStyle, barTitle }:
     opacity: interpolate(y.value, [0, 56], [1, 0], Extrapolation.CLAMP),
     transform: reduced ? [] : [{ scale: interpolate(y.value, [-120, 0], [1.1, 1], Extrapolation.CLAMP) }],
   }));
-  const barSt = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [40, 72], [0, 1], Extrapolation.CLAMP) }));
-  const barTextSt = useAnimatedStyle(() => ({ transform: [{ translateY: interpolate(y.value, [40, 72], [6, 0], Extrapolation.CLAMP) }] }));
+  const barSt = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [40, BAR_AT], [0, 1], Extrapolation.CLAMP) }));
+  const barTextSt = useAnimatedStyle(() => ({ transform: [{ translateY: interpolate(y.value, [40, BAR_AT], [6, 0], Extrapolation.CLAMP) }] }));
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Animated.ScrollView
+        ref={ref}
         onScroll={onScroll}
         scrollEventThrottle={16}
         style={{ flex: 1 }}

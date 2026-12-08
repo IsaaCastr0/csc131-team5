@@ -69,7 +69,7 @@ export default function Plan() {
   const due = plan.sessions.filter((s) => s.date < key || (s.date === key && s.runId));
   const ran = due.filter((s) => s.runId).length;
   const toCome = pw.weeks - pw.week - 1;
-  const progressLine = [due.length ? `${ran} of ${due.length} runs done so far.` : 'Your first run is coming up.', toCome ? `${toCome} more ${toCome === 1 ? 'week' : 'weeks'} after this one.` : 'This is the last week.'].join(' ');
+  const progressLine = [due.length ? `${ran} of ${due.length} runs done.` : 'Your first run is coming up.', toCome ? `This week, then ${toCome} more.` : 'This is the last week.'].join(' ');
 
   return (
     <TabPage title="Plans" right={change}>

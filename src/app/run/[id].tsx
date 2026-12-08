@@ -160,6 +160,7 @@ export default function RunSummary() {
             </Enter>
           )}
 
+          {(route || run.distanceM < 800) && (
           <Section title="Route">
             <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={{ flex: 1, paddingRight: 14 }}>
@@ -184,6 +185,7 @@ export default function RunSummary() {
                 ))}
             </Row>
           </Section>
+          )}
 
           {run.reps.length > 1 && (
             <Section title="Reps" detail="against target">
