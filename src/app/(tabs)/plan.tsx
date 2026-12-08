@@ -1,28 +1,40 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { planWeek, statusOf, type SessionStatus } from '@/core/coach';
 import { addDays, dayKey, daysBetween, fmtShortDate, MON_FIRST, WEEKDAY_SHORT } from '@/core/dates';
-import { WORKOUTS, type Level, type Workout } from '@/core/library';
 import { GOAL_INFO } from '@/core/planner';
 import type { Session, State, Step } from '@/core/types';
 import { useNow, useStore } from '@/state/store';
 import { useColors } from '@/ui/appearance';
-import { useFrame } from '@/ui/frame';
-import { Eyebrow, Press, Row, T } from '@/ui/kit';
+import { Button, Card, Eyebrow, Press, Row, T } from '@/ui/kit';
+import { TabPage } from '@/ui/screen';
 import { useSheet } from '@/ui/sheet';
-import { GoalSheet, SessionSheet, WorkoutSheet } from '@/ui/sheets';
+import { GoalSheet, SessionSheet } from '@/ui/sheets';
 import { R } from '@/ui/theme';
 
 export default function Plan() {
   const { state } = useStore();
   const now = useNow();
-  const frame = useFrame();
   const sheet = useSheet();
   const C = useColors();
   const plan = state.plan;
   const pw = planWeek(state, now);
-  if (!plan || !pw) return null;
+  const change = (
+    <Press onPress={() => sheet.open(<GoalSheet state={state} />)} accessibilityLabel="Change plan" scale={0.96} style={[styles.change, { backgroundColor: C.card }]}>
+      <T style={{ color: C.ink, fontSize: 14, fontWeight: '700' }}>Change</T>
+    </Press>
+  );
+
+  if (!plan || !pw) {
+    return (
+      <TabPage title="Plans">
+        <Card style={{ padding: 22, borderRadius: R.cardLg }}>
+          <T style={{ fontSize: 28, fontWeight: '800', letterSpacing: -0.9 }}>No plan yet</T>
+          <T style={{ color: C.grey, fontSize: 15, lineHeight: 21, marginTop: 6 }}>Pick a goal and your run days. Lace plans 6 weeks of runs around them.</T>
+          <Button style={{ marginTop: 20 }} label="Build my plan" onPress={() => sheet.open(<GoalSheet state={state} />)} />
+        </Card>
+      </TabPage>
+    );
+  }
 
   const goal = GOAL_INFO[plan.goal];
   const key = dayKey(now);
@@ -30,6 +42,7 @@ export default function Plan() {
   const benchmark = [...plan.sessions].reverse().find((s) => s.type === 'benchmark');
   const daysToBenchmark = benchmark ? daysBetween(key, benchmark.date) : undefined;
   const benchmarkLine = benchmarkCopy(daysToBenchmark);
+  const runsPerWeek = state.profile?.runDays.length ?? 0;
   const weekDays = MON_FIRST.map((day, i) => {
     const date = addDays(weekStartKey, i);
     return {
@@ -39,29 +52,47 @@ export default function Plan() {
       session: plan.sessions.find((s) => s.date === date),
     };
   });
+  const weeks = Array.from({ length: pw.weeks }, (_, w) => {
+    const sessions = plan.sessions.filter((s) => s.week === w);
+    return { w, planned: sessions.length, done: sessions.filter((s) => s.runId).length };
+  });
+  // Runs due by today: how many were run. Honest about missed ones, no "weeks done" when a week had gaps.
+  const due = plan.sessions.filter((s) => s.date < key || (s.date === key && s.runId));
+  const ran = due.filter((s) => s.runId).length;
+  const toCome = pw.weeks - pw.week - 1;
+  const progressLine = [due.length ? `${ran} of ${due.length} runs done so far.` : 'Your first run is coming up.', toCome ? `${toCome} more ${toCome === 1 ? 'week' : 'weeks'} after this one.` : 'This is the last week.'].join(' ');
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: C.bg }}
-      contentContainerStyle={{
-        paddingTop: frame.insets.top + (frame.mode === 'web' ? 90 : 16),
-        paddingBottom: frame.mode === 'web' ? 60 : 126,
-        paddingHorizontal: 26,
-        alignItems: 'center',
-      }}
-      showsVerticalScrollIndicator={false}>
-      <View style={{ width: '100%', maxWidth: 560 }}>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <Eyebrow>{goal.block}</Eyebrow>
-          <Press onPress={() => sheet.open(<GoalSheet state={state} />)} accessibilityLabel="Change plan" scale={0.96} style={{ paddingVertical: 8, paddingLeft: 14 }}>
-            <T style={{ color: C.grey, fontSize: 13, fontWeight: '600' }}>Change</T>
-          </Press>
+    <TabPage title="Plans" right={change}>
+      <Card style={{ padding: 20, borderRadius: R.cardLg }}>
+        <T style={{ color: C.grey, fontSize: 14 }}>{`Your ${pw.weeks}-week plan · ${runsPerWeek} runs a week`}</T>
+        <T style={{ fontSize: 30, fontWeight: '800', letterSpacing: -1, marginTop: 4 }}>{goal.title}</T>
+        <T style={{ color: C.ink2, fontSize: 15, lineHeight: 21, marginTop: 4 }}>{goal.blurb}</T>
+
+        <View style={{ flexDirection: 'row', gap: 5, marginTop: 20 }} accessible accessibilityLabel={`Week ${pw.week + 1} of ${pw.weeks}. ${progressLine}`}>
+          {weeks.map(({ w, planned, done }) => {
+            const past = w < pw.week;
+            const current = w === pw.week;
+            const share = planned ? done / planned : 0;
+            return (
+              <View key={w} style={{ flex: 1, gap: 6 }}>
+                <View style={{ height: 8, borderRadius: 4, backgroundColor: C.fill2, overflow: 'hidden' }}>
+                  {past || current ? <View style={{ width: `${Math.round((current ? Math.max(share, 0.12) : share) * 100)}%`, height: '100%', backgroundColor: current ? C.accent : C.good }} /> : null}
+                </View>
+                <T style={{ fontSize: 12, textAlign: 'center', color: current ? C.accentInk : C.grey, fontWeight: current ? '800' : '500' }}>{`Wk ${w + 1}`}</T>
+              </View>
+            );
+          })}
+        </View>
+        <T style={{ color: C.grey, fontSize: 14, marginTop: 10 }}>{progressLine}</T>
+      </Card>
+
+      <Card style={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8, borderRadius: R.cardLg }}>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <T style={{ fontSize: 19, fontWeight: '700', letterSpacing: -0.3 }}>{`Week ${pw.week + 1} of ${pw.weeks}`}</T>
+          <T style={{ color: C.grey, fontSize: 15 }}>{weekRange(weekStartKey)}</T>
         </Row>
-
-        <T style={{ fontSize: 42, fontWeight: '800', letterSpacing: -1.7, marginTop: 8 }}>Your week</T>
-        <T style={{ color: C.grey, fontSize: 16, marginTop: 3 }}>{`${weekRange(weekStartKey)} · Week ${pw.week + 1} of ${pw.weeks}`}</T>
-
-        <View style={{ marginTop: 34 }}>
+        <View style={{ marginTop: 8 }}>
           {weekDays.map((d, i) => (
             <View key={d.date}>
               <WeekRow
@@ -75,15 +106,14 @@ export default function Plan() {
             </View>
           ))}
         </View>
+      </Card>
 
-        {benchmarkLine ? <T style={{ color: C.grey, fontSize: 15, marginTop: 22 }}>{benchmarkLine}</T> : null}
+      {benchmarkLine ? <T style={{ color: C.grey, fontSize: 15, marginTop: 4, paddingHorizontal: 4 }}>{benchmarkLine}</T> : null}
 
-        <Row style={{ gap: 26, marginTop: 34 }}>
-          <FooterLink label="Plan details" onPress={() => sheet.open(<PlanDetailsSheet state={state} now={now} />)} />
-          <FooterLink label="Workout library" onPress={() => sheet.open(<WorkoutLibrarySheet state={state} now={now} />)} />
-        </Row>
-      </View>
-    </ScrollView>
+      <Row style={{ gap: 26, paddingHorizontal: 4 }}>
+        <FooterLink label="Plan details" onPress={() => sheet.open(<PlanDetailsSheet state={state} now={now} />)} />
+      </Row>
+    </TabPage>
   );
 }
 
@@ -146,8 +176,8 @@ function PlanDetailsSheet({ state, now }: { state: State; now: number }) {
   return (
     <View>
       <Eyebrow style={{ marginTop: 4 }}>Plan details</Eyebrow>
-      <T style={{ fontSize: 34, fontWeight: '800', letterSpacing: -1.2, marginTop: 10 }}>{goal.block}</T>
-      <T style={{ color: C.ink2, fontSize: 15, lineHeight: 21, marginTop: 6 }}>{`${goal.title} · ${state.profile?.runDays.length ?? 0} runs a week. ${goal.blurb}`}</T>
+      <T style={{ fontSize: 34, fontWeight: '800', letterSpacing: -1.2, marginTop: 10 }}>{goal.title}</T>
+      <T style={{ color: C.ink2, fontSize: 15, lineHeight: 21, marginTop: 6 }}>{`${pw.weeks} weeks · ${state.profile?.runDays.length ?? 0} runs a week. ${goal.blurb}`}</T>
 
       <View style={{ marginTop: 24 }}>
         <Eyebrow>Coming up</Eyebrow>
@@ -187,54 +217,6 @@ function PlanDetailsSheet({ state, now }: { state: State; now: number }) {
           ))}
         </View>
       ) : null}
-    </View>
-  );
-}
-
-function WorkoutLibrarySheet({ state, now }: { state: State; now: number }) {
-  const C = useColors();
-  const [selected, setSelected] = useState<Workout>();
-  const levels: Level[] = ['Beginner', 'Intermediate', 'Advanced'];
-
-  if (selected) return <LibraryWorkoutSheet w={selected} state={state} now={now} onBack={() => setSelected(undefined)} />;
-
-  return (
-    <View>
-      <Eyebrow style={{ marginTop: 4 }}>Workout library</Eyebrow>
-      <T style={{ fontSize: 34, fontWeight: '800', letterSpacing: -1.2, marginTop: 10 }}>Start any time.</T>
-      <T style={{ color: C.ink2, fontSize: 15, lineHeight: 21, marginTop: 6 }}>Preset sessions outside your plan, beginner to advanced.</T>
-
-      {levels.map((level) => (
-        <View key={level} style={{ marginTop: 22 }}>
-          <Eyebrow>{level}</Eyebrow>
-          <View style={{ marginTop: 2 }}>
-            {WORKOUTS.filter((w) => w.level === level).map((w, i) => (
-              <View key={w.id}>
-                {i > 0 && <Hairline />}
-                <Press onPress={() => setSelected(w)} scale={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
-                  <View style={{ flex: 1 }}>
-                    <T style={{ fontWeight: '700', fontSize: 16 }}>{w.title}</T>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={C.grey2} />
-                </Press>
-              </View>
-            ))}
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function LibraryWorkoutSheet({ w, state, now, onBack }: { w: Workout; state: State; now: number; onBack: () => void }) {
-  const C = useColors();
-  return (
-    <View>
-      <Press onPress={onBack} accessibilityLabel="Back to workout library" scale={0.96} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, paddingVertical: 6, paddingRight: 12, marginLeft: -6 }}>
-        <Ionicons name="chevron-back" size={16} color={C.grey} />
-        <T style={{ color: C.grey, fontSize: 13, fontWeight: '600' }}>Workout library</T>
-      </Press>
-      <WorkoutSheet w={w} state={state} now={now} />
     </View>
   );
 }
@@ -287,7 +269,7 @@ function shortSession(s: Session): string {
   if (repeated && (s.type === 'intervals' || s.type === 'tempo' || s.type === 'hills' || s.type === 'strides')) {
     return `${names[s.type]} ${work.length}×${compactStepAmount(work[0])}`;
   }
-  return `${names[s.type]} ${s.estMinutes}`;
+  return `${names[s.type]} ${s.estMinutes} min`;
 }
 
 function compactStepAmount(step: Step): string {
@@ -322,4 +304,5 @@ const styles = StyleSheet.create({
     width: 74,
     alignItems: 'flex-end',
   },
+  change: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, marginBottom: 6 },
 });

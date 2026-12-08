@@ -12,7 +12,7 @@ export type OnboardingAnswers = Pick<Profile, 'name' | 'goal' | 'runDays' | 'non
 export type Event =
   | { type: 'onboarded'; now: number; answers: OnboardingAnswers }
   | { type: 'demoSeeded'; state: State }
-  | { type: 'runStarted'; now: number; id: string; sessionId?: string; workout?: { title: string; type: SessionType; steps: Step[] } }
+  | { type: 'runStarted'; now: number; id: string; sessionId?: string; workout?: { title: string; type: SessionType; steps: Step[] }; /** Free runs only, e.g. "45 min run" for a goal run. */ title?: string }
   | { type: 'sampled'; fix: Fix }
   | { type: 'ticked'; now: number }
   | { type: 'paused'; now: number }
@@ -66,7 +66,7 @@ export function reduce(state: State, e: Event): State {
       const active = startActive({
         id: e.id,
         now: e.now,
-        title: session?.title ?? e.workout?.title ?? timeOfDayTitle(e.now),
+        title: session?.title ?? e.workout?.title ?? e.title ?? timeOfDayTitle(e.now),
         sessionId: session?.id,
         sessionType: session?.type ?? e.workout?.type,
         steps: session?.steps ?? e.workout?.steps ?? [],
