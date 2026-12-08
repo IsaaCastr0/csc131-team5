@@ -39,7 +39,7 @@ export type Dir = {
 
 export const DIRS: Dir[] = [
   { slug: '01-dot', kind: 'dot', X: 201, Y: 617, S: 1.0, bg: '#FFFFFF', splashW: 0, travel: 1, stride: 24, lift: 15, bob: 7,
-    title: 'Slow counts too', line: 'Runners live about 3 years longer, even at a slow, easy pace.', align: 'left' },
+    title: 'Runners live about 3 years longer.', line: 'Lace builds you a plan that fits your week.', align: 'left' },
   { slug: '02-bean', kind: 'bean', X: 176, Y: 628.8, S: 0.8, bg: '#FFFFFF', splashW: 0, travel: 0, stride: 0, lift: 20, bob: 7,
     title: 'Start with your laces', line: 'Tying them is the hard part. The rest is one easy run at a time.', align: 'left' },
   { slug: '03-sneaker', kind: 'sneaker', X: 200, Y: 640, S: 1.22, bg: '#F2F2F4', splashW: 0, travel: 0, stride: 0, lift: 11, bob: 0,

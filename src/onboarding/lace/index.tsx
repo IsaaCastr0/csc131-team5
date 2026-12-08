@@ -1,6 +1,6 @@
 // Lace onboarding (the dot): /onboarding
 //   launch (the dot pops in small, waves, camera pushes in) -> welcome (01-dot walks) ->
-//   Continue zooms into the dot -> page 1 (name, goal) -> page 2 (days, "which is most like you",
+//   Continue zooms into the dot -> page 1 (name, one or more goals) -> page 2 (days, "which is most like you",
 //   optional easy-mile time) -> setup (the dot catches your answers, plan ready).
 // "Let's go" saves the answers and opens the first run (useFinishOnboarding).
 // Query params: rec=1 replays a script on window.__recT (frame-exact recording; script=main|beginner|nudge|fresh),
@@ -11,14 +11,16 @@
 // - Hit stop + impact frame: a picked answer squashes and holds 3 frames, then a ring flashes for 2 frames and spreads.
 // - Coyote time: hit areas reach past the drawn shapes, and Continue takes taps while it is still fading in.
 // - Optimistic UI: Next and Build my plan move on at once; nothing waits on saving.
-// - Progressive disclosure: the mile-time row only appears for people who already run 30+ minutes.
-// - Information scent: each fitness answer says what the plan will do; the last button says "Build my plan".
+// - Progressive disclosure: the mile-time row appears once a level is picked ('Not sure' picked for newer runners).
+// - Information scent: the last button says "Build my plan".
+// - Sharp text: the 402 x 874 design is drawn at scale 1 on phones within 3% of it, floats move in whole
+//   device pixels and springs settle exactly on 1, so nothing at rest is resampled (no soft or jagged text).
 // - Liveness / deadlock freedom: Next is never dead. Tapped too early, it shakes what is missing and says why.
 // - Linearizability: every tap is an event through one reducer (apply in motion/flow.ts), in order; the
 //   recording replays the same events through the same reducer, and text on screen is derived from that state.
 // - Graceful degradation: Reduce Motion gets fades only; if frames drop (slow phone), floats and rings switch off.
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, TextInput, Platform, Keyboard, BackHandler } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TextInput, Platform, Keyboard, BackHandler, PixelRatio } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Path, Circle, G } from 'react-native-svg';
@@ -35,7 +37,7 @@ import { DEFAULT_CFG, Cfg } from './timeline';
 import { sceneShapes, charStyles, dashOffset, INK, Shape } from './scenes';
 import { seg, smooth, clamp } from './geom';
 import {
-  Marks, Ev, START, LA, GOALS, DAYS, LEVELS, PACE, PACE_FROM, PACE_X, L, SETUP, SCRIPTS,
+  Marks, Ev, START, LA, GOALS, DAYS, LEVELS, PACE, PACE_X, L, SETUP, SCRIPTS,
   apply, canLeave, appear, selAmt, boing, impact, shake, float, bump, spring, charFrame, iris, marksAt, Char,
 } from './flow';
 
@@ -52,6 +54,12 @@ const noop = () => {};
 // System font, like the rest of the app (SF Pro on iOS). Display weight for headings.
 const TIGHT = font;
 const BODY = font;
+// Floats move in whole device pixels: text that sits between pixels gets resampled and looks soft.
+const PX = PixelRatio.get();
+function snap(v: number): number {
+  'worklet';
+  return Math.round(v * PX) / PX;
+}
 
 type TV = SharedValue<number>;
 type MV = SharedValue<Marks>;
@@ -106,31 +114,35 @@ function Ring({ fx, group, i, radius, gx, gy }: { fx: Fx; group: 'goal' | 'day' 
   const { t, m, rm, lite } = fx;
   const s = useAnimatedStyle(() => {
     const M = m.value;
-    const on = group === 'day' ? M.dayOn[i] === 1 : group === 'goal' ? M.goal === i : M.ns === i;
+    const on = group === 'day' ? M.dayOn[i] === 1 : group === 'goal' ? M.goalOn[i] === 1 : M.ns === i;
     if (!on) return { opacity: 0 };
-    const at = group === 'day' ? M.dayAt[i] : group === 'goal' ? M.goalAt : M.nsAt;
+    const at = group === 'day' ? M.dayAt[i] : group === 'goal' ? M.goalAt[i] : M.nsAt;
     const [o, g] = impact(t.value, at, rm, lite.value);
     return { opacity: o, transform: [{ scaleX: 1 + gx * g }, { scaleY: 1 + gy * g }] };
   });
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: 2, borderColor: INK }, s]} />;
 }
 
-/** A round answer bubble (page 1 goals): pops in, floats, squashes and fills with ink when picked. */
+/** A round answer bubble (page 1 goals, pick one or more): pops in, floats, squashes and fills with ink when picked. */
 function Bubble({ fx, dl, i, x, y, d, ph, big, sub, onPick }: {
   fx: Fx; dl: number; i: number; x: number; y: number; d: number; ph: number; big: string; sub: string; onPick: (i: number) => void;
 }) {
   const { t, m, rm, lite } = fx;
-  const sel = useDerivedValue(() => selAmt(t.value, m.value.goal, m.value.goalPrev, m.value.goalAt, i));
+  const sel = useDerivedValue(() => {
+    const M = m.value;
+    const tau = t.value - M.goalAt[i];
+    const k = M.goalAt[i] > 0 && tau >= 0 ? 0.55 + 0.45 * smooth(seg(tau, 0, 0.1)) : 1;
+    return M.goalOn[i] ? k : M.goalAt[i] > 0 ? 1 - k : 0;
+  });
   const box = useAnimatedStyle(() => {
     const M = m.value;
     const v = appear(t.value, M, 1, dl, rm);
-    const on = M.goal === i;
-    const b = on || M.goalPrev === i ? boing(t.value, M.goalAt, on, rm, 1.06) : 1;
+    const b = M.goalAt[i] > 0 ? boing(t.value, M.goalAt[i], M.goalOn[i] === 1, rm, 1.0) : 1;
     const f = float(t.value, ph, rm, lite.value);
     return {
       opacity: clamp(v * 3, 0, 1),
       backgroundColor: interpolateColor(sel.value, [0, 1], [SOFT, INK]),
-      transform: [{ translateX: f[0] + shake(t.value, M, 3, rm) }, { translateY: f[1] }, { scale: (rm ? 1 : Math.max(0, v)) * b }],
+      transform: [{ translateX: snap(f[0] + shake(t.value, M, 3, rm)) }, { translateY: snap(f[1]) }, { scale: (rm ? 1 : Math.max(0, v)) * b }],
     };
   });
   const tc = useAnimatedStyle(() => ({ color: interpolateColor(sel.value, [0, 1], [INK, '#FFFFFF']) }));
@@ -191,7 +203,7 @@ function LevelPill({ fx, i, onPick }: { fx: Fx; i: number; onPick: (i: number) =
     return {
       opacity: clamp(v * 3, 0, 1),
       backgroundColor: interpolateColor(sel.value, [0, 1], [SOFT, INK]),
-      transform: [{ translateX: shake(t.value, M, 2, rm) }, { translateY: f[1] * 0.35 }, { scale: (rm ? 1 : Math.max(0, v)) * b }],
+      transform: [{ translateX: snap(shake(t.value, M, 2, rm)) }, { translateY: snap(f[1] * 0.35) }, { scale: (rm ? 1 : Math.max(0, v)) * b }],
     };
   });
   const tc = useAnimatedStyle(() => ({ color: interpolateColor(sel.value, [0, 1], [INK, '#FFFFFF']) }));
@@ -266,7 +278,7 @@ export default function LaceOnboarding() {
   useAnimatedReaction(
     () => {
       const M = m.value;
-      return [M.page, M.goal, M.dayOn.join(''), M.ns, M.pace, M.hint, M.nudge, M.nudgeWhat].join('|');
+      return [M.page, M.goalOn.join(''), M.dayOn.join(''), M.ns, M.pace, M.hint, M.nudge, M.nudgeWhat].join('|');
     },
     (key, prev) => {
       if (key !== prev) runOnJS(setAns)(m.value);
@@ -329,12 +341,14 @@ export default function LaceOnboarding() {
     if (rec || done.current || mj.current.page !== 3) return;
     done.current = true;
     const M = mj.current;
+    const goals = GOALS.filter((_, i) => M.goalOn[i]).map((g) => g.id) as NonNullable<OnboardingAnswers['goals']>;
     const answers: OnboardingAnswers = {
       name: who || 'Runner',
-      goal: (GOALS[M.goal]?.id ?? 'consistent') as OnboardingAnswers['goal'],
+      goal: goals[0] ?? 'consistent',
+      goals: goals.length ? goals : ['consistent'],
       runDays: DAYS.filter((_, i) => M.dayOn[i]).map((d) => d.v),
       nonstopMin: (LEVELS[M.ns]?.v ?? 10) as OnboardingAnswers['nonstopMin'],
-      easyMile: (M.ns >= PACE_FROM && M.pace >= 0 ? PACE[M.pace].v : 'unsure') as OnboardingAnswers['easyMile'],
+      easyMile: (M.pace >= 0 ? PACE[M.pace].v : 'unsure') as OnboardingAnswers['easyMile'],
       units: 'mi', // miles for now; kilometers come later, in settings
     };
     finish(answers);
@@ -401,11 +415,10 @@ export default function LaceOnboarding() {
     const blink = (t.value - last) % 1.0 < 0.55 ? 1 : 0;
     return { opacity: on ? blink : 0 };
   });
-  // the slot under the fitness answers: a note about the plan, or (30+ minutes) the optional mile time
-  const useSlotStyle = (wantPace: boolean) =>
-    useAnimatedStyle(() => {
+  // the slot under the fitness answers: the optional mile time, once a level is picked
+  const paceStyle = useAnimatedStyle(() => {
       const M = m.value;
-      const show = M.ns >= 0 && (M.ns >= PACE_FROM) === wantPace;
+      const show = M.ns >= 0;
       let a = 0;
       if (show && M.page === 2) {
         const at = Math.max(M.nsAt + 0.08, M.pageFrom === 1 ? M.pageAt + 0.5 : 0);
@@ -413,8 +426,6 @@ export default function LaceOnboarding() {
       } else if (show && M.page === 3 && M.pageFrom === 2) a = appear(t.value, M, 2, 0.4, rm);
       return { opacity: clamp(a * 3, 0, 1), transform: [{ translateY: rm ? 0 : (1 - Math.min(1, a)) * 10 }] };
     });
-  const noteStyle = useSlotStyle(false);
-  const paceStyle = useSlotStyle(true);
   const levelHint = useAnimatedStyle(() => {
     const M = m.value;
     const on = M.nudgeWhat === 2 && M.ns < 0 && M.page === 2;
@@ -478,15 +489,19 @@ export default function LaceOnboarding() {
   const fr = useFrame();
   const [box, setBox] = useState({ width: fr.width, height: fr.height });
   const { width, height } = box;
-  const k = Math.min(width / 402, height / 874);
+  // Within 3% of the design size, draw at scale 1 and let the page crop the few spare points at the edges:
+  // any other scale resamples every glyph, which reads as soft or pixelated text on a phone.
+  const kFit = Math.min(width / 402, height / 874);
+  const k = kFit >= 0.97 && kFit <= 1.03 ? 1 : kFit;
   const ox = Math.max(0, (width / k - 402) / 2);
   const oy = Math.max(0, (height / k - 874) / 2);
   const full = { position: 'absolute' as const, left: -ox, top: -oy, width: 402 + 2 * ox, height: 874 + 2 * oy };
   const fullBox = `${-ox} ${-oy} ${402 + 2 * ox} ${874 + 2 * oy}`;
 
   const dayNames = DAYS.filter((_, i) => ans.dayOn[i]).map((d) => d.name);
+  const pickedGoals = GOALS.filter((_, i) => ans.goalOn[i]);
   const summary = [
-    ans.goal >= 0 ? GOALS[ans.goal].title : '',
+    pickedGoals.length === 3 ? 'All 3 goals' : pickedGoals.length === 2 ? pickedGoals.map((g) => g.word).join(' + ') : pickedGoals[0]?.title ?? '',
     dayNames.length > 3 ? `${dayNames.length} days a week` : dayNames.join(', '),
     ans.ns >= 0 ? LEVELS[ans.ns].short : '',
   ].filter(Boolean);
@@ -513,8 +528,8 @@ export default function LaceOnboarding() {
         </View>
         {/* welcome copy (readability pass: bigger, darker body) */}
         <Animated.View style={[st.copy, { opacity: 0 }, uiStyle]} pointerEvents="none">
-          <Text style={st.h1}>Slow counts too</Text>
-          <Text style={st.p}>Runners live about 3 years longer, even at a slow, easy pace.</Text>
+          <Text style={st.h1}>Runners live about 3 years longer.</Text>
+          <Text style={st.p}>Lace builds you a plan that fits your week.</Text>
           <View style={st.dots}>
             <View style={[st.dot, st.on]} />
             <View style={st.dot} />
@@ -578,6 +593,7 @@ export default function LaceOnboarding() {
           </Pop>
           <Pop fx={fx} q={1} dl={0.22} origin="0% 50%" style={[st.q, { top: 356 }]} pe={false}>
             <Text style={st.qT}>What do you want from running?</Text>
+            <Text style={[st.hint, { marginTop: 4 }]}>Pick one or more.</Text>
           </Pop>
           {GOALS.map((g, i) => (
             <Bubble key={g.id} fx={fx} dl={0.3 + i * 0.07} i={i} x={L.goal[i].x} y={L.goal[i].y} d={L.goal[i].d} ph={L.goal[i].ph}
@@ -600,13 +616,10 @@ export default function LaceOnboarding() {
           {LEVELS.map((_, i) => (
             <LevelPill key={i} fx={fx} i={i} onPick={(j) => pick({ k: 'level', i: j })} />
           ))}
-          <Animated.View style={[st.slot, noteStyle]} pointerEvents="none">
-            <Text style={st.note}>{ans.ns >= 0 && ans.ns < PACE_FROM ? LEVELS[ans.ns].note : ''}</Text>
-          </Animated.View>
           <Animated.View style={[st.slot, levelHint]} pointerEvents="none">
             <Text style={[st.note, st.hintOn]}>Pick the one that fits best.</Text>
           </Animated.View>
-          <Animated.View style={[StyleSheet.absoluteFill, paceStyle]} pointerEvents={page === 2 && ans.ns >= PACE_FROM ? 'box-none' : 'none'}>
+          <Animated.View style={[StyleSheet.absoluteFill, paceStyle]} pointerEvents={page === 2 && ans.ns >= 0 ? 'box-none' : 'none'}>
             <Text style={[st.hint, st.paceL, { top: L.slotY }]}>Easy mile time in minutes (optional)</Text>
             {PACE.map((_, i) => (
               <PaceChip key={i} fx={fx} i={i} onPick={(j) => pick({ k: 'pace', i: j })} />
@@ -616,11 +629,14 @@ export default function LaceOnboarding() {
 
         {/* page 3: setup */}
         <View style={StyleSheet.absoluteFill} pointerEvents={page === 3 ? 'box-none' : 'none'}>
-          <Animated.Text style={[st.setH, s1]}>{who ? `You’re all set, ${who}.` : 'You’re all set.'}</Animated.Text>
-          <Animated.Text style={[st.setP, s2]}>Your 6-week plan is ready.</Animated.Text>
-          <Animated.Text style={[st.setS, s3]}>{summary.join('  ·  ')}</Animated.Text>
+          {/* one column, so a long name that wraps pushes the lines below it down instead of covering them */}
+          <View style={st.setCol} pointerEvents="none">
+            <Animated.Text style={[st.setH, s1]}>{who ? `You’re all set, ${who}.` : 'You’re all set.'}</Animated.Text>
+            <Animated.Text style={[st.setP, s2]}>Your 6-week plan is ready.</Animated.Text>
+            <Animated.Text style={[st.setS, s3]}>{summary.join('  ·  ')}</Animated.Text>
+          </View>
           {[c0, c1, c2].map((cs, i) => (
-            <Animated.View key={i} style={[st.ansChip, { left: chipPos[i].x - 80, top: chipPos[i].y - 22 }, cs]}>
+            <Animated.View key={i} style={[st.ansChip, { left: chipPos[i].x - 90, top: chipPos[i].y - 22 }, cs]}>
               <Text style={st.ansT} numberOfLines={1}>{summary[i] ?? ''}</Text>
             </Animated.View>
           ))}
@@ -659,7 +675,7 @@ const st = StyleSheet.create({
   page: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   frame: { width: 402, height: 874 },
   copy: { position: 'absolute', left: 28, right: 28, top: 100 },
-  h1: { ...TIGHT, fontWeight: '600', fontSize: 40, lineHeight: 44, letterSpacing: -0.9, color: INK },
+  h1: { ...TIGHT, fontWeight: '600', fontSize: 40, lineHeight: 44, letterSpacing: -0.9, color: INK, maxWidth: 346 },
   p: { ...BODY, fontWeight: '400', fontSize: 19, lineHeight: 27, letterSpacing: -0.25, color: '#3C3C41', marginTop: 14, maxWidth: 336 },
   dots: { flexDirection: 'row', gap: 7, marginTop: 26 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#D6D6DA' },
@@ -695,10 +711,11 @@ const st = StyleSheet.create({
   slot: { position: 'absolute', left: 28, right: 28, top: L.slotY + 2 },
   note: { ...BODY, fontWeight: '500', fontSize: 15, lineHeight: 21, color: GREY, textAlign: 'center' },
   paceL: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },
-  setH: { position: 'absolute', left: 28, right: 28, top: 104, ...TIGHT, fontWeight: '600', fontSize: 36, lineHeight: 40, letterSpacing: -0.8, color: INK },
-  setP: { position: 'absolute', left: 28, right: 28, top: 156, ...BODY, fontSize: 19, lineHeight: 27, letterSpacing: -0.25, color: '#3C3C41' },
-  setS: { position: 'absolute', left: 28, right: 28, top: 192, ...BODY, fontWeight: '500', fontSize: 15, lineHeight: 21, color: GREY },
-  ansChip: { position: 'absolute', width: 160, height: 44, borderRadius: 22, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
+  setCol: { position: 'absolute', left: 28, right: 28, top: 104 },
+  setH: { ...TIGHT, fontWeight: '600', fontSize: 36, lineHeight: 40, letterSpacing: -0.8, color: INK },
+  setP: { ...BODY, fontSize: 19, lineHeight: 27, letterSpacing: -0.25, color: '#3C3C41', marginTop: 12 },
+  setS: { ...BODY, fontWeight: '500', fontSize: 15, lineHeight: 21, color: GREY, marginTop: 6 },
+  ansChip: { position: 'absolute', width: 180, paddingHorizontal: 12, height: 44, borderRadius: 22, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' },
   ansT: { ...BODY, fontWeight: '600', fontSize: 15, color: '#FFFFFF' },
   touch: { position: 'absolute', left: 0, top: 0, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(11,11,12,0.16)', borderWidth: 1.5, borderColor: 'rgba(11,11,12,0.28)' },
 });

@@ -6,7 +6,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { paceFor, planWeek, today } from '@/core/coach';
 import { dayKey, daysBetween, fmtDate, fmtTimeOfDay, MON_FIRST, WEEKDAY_LETTER, WEEKDAY_LONG, weekday } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtPace } from '@/core/format';
-import { GOAL_INFO } from '@/core/planner';
+import { goalsInfo, goalsOf } from '@/core/planner';
 import type { Run, Session, State, Units } from '@/core/types';
 import { DayMark, thisWeek, weekRangeLabel } from '@/core/week';
 import { useNow, useStore } from '@/state/store';
@@ -119,7 +119,7 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
   }
 
   if (t.kind === 'finished') {
-    const goal = state.plan ? GOAL_INFO[state.plan.goal] : undefined;
+    const goal = state.plan ? goalsInfo(goalsOf(state.plan)) : undefined;
     return (
       <Card style={styles.hero}>
         <Row style={styles.between}>

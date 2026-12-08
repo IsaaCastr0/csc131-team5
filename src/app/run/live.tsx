@@ -5,7 +5,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppState, Linking, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { live, paceFor } from '@/core/coach';
 import { demoPath, demoRunner, loopPath } from '@/core/demo';
 import { fmtDelta, fmtDist, fmtDuration, fmtPace, fmtPaceRange, fmtStepAmount } from '@/core/format';
@@ -20,7 +20,7 @@ import { makeStyles, useColors } from '@/ui/appearance';
 import { LiveMap } from '@/ui/livemap';
 import { useFrame } from '@/ui/frame';
 import { Press, Row, T, tap } from '@/ui/kit';
-import { SPRING } from '@/ui/motion';
+import { DUR, SPRING, STAGGER } from '@/ui/motion';
 import { Breathe, Bump, Dots, PopIn, Trail } from '@/ui/moves';
 import { goalFromParams, goalFromTitle, goalProgress, goalShort, goalSpoken, goalTitle, type RunGoal } from '@/ui/rungoal';
 import { Paywall } from '@/ui/sheets';
@@ -322,8 +322,12 @@ export default function LiveRun() {
 
   // ───────── ready
   if (!L) {
-    const planLines = compactSteps(steps, u);
-    const why = session?.why ?? workout?.blurb ?? (paramGoal ? goalWhy(paramGoal, u) : 'No targets, just run. Distance, pace and splits are recorded.');
+    // Title, one line of why, the key numbers and a bar for the shape of the run. Nothing else.
+    const why = session?.why ?? workout?.blurb ?? (paramGoal ? goalWhy(paramGoal) : 'No targets. Just run.');
+    const shape = runShape(state, steps, u);
+    const stats = readyStats(state, steps, shape, session?.estMinutes, paramGoal, u);
+    let k = 0;
+    const next = () => STAGGER * k++;
     return (
       <View style={styles.screen}>
         <View style={[{ flex: 1, paddingTop: top, paddingBottom: bottom, paddingHorizontal: 20 }, wrap]}>
@@ -331,63 +335,48 @@ export default function LiveRun() {
             <Press onPress={() => router.back()} style={styles.roundBtn} accessibilityLabel="Close">
               <Ionicons name="close" size={21} color={C.ink} />
             </Press>
-            <View style={styles.stateMark}>
-              <View style={styles.stateDot} />
-              <T style={styles.stateText}>READY</T>
-            </View>
             <GpsPill demo={demo} speed={speed} onSpeed={() => setSpeed((s) => (s === 1 ? 5 : s === 5 ? 20 : 1))} fix={gpsFix} />
           </View>
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.readyScroll} showsVerticalScrollIndicator={false}>
-            <T style={styles.eyebrow}>{session ? 'Today’s session' : workout ? `${workout.level} workout` : paramGoal ? 'Goal run' : 'Free run'}</T>
-            <T style={styles.readyTitle}>{title}</T>
-            {session ? <T style={styles.readyMeta}>{`${session.estMinutes} min target`}</T> : null}
-            <View style={styles.coachRow}>
-              <View style={styles.coachDot} />
-              <T style={styles.coachCopy}>{why}</T>
-            </View>
+            <PopIn delay={next()}>
+              <T style={styles.readyTitle} accessibilityRole="header">{title}</T>
+            </PopIn>
+            <PopIn delay={next()}>
+              <T style={styles.readyWhy} numberOfLines={2}>{why}</T>
+            </PopIn>
 
-            {planLines.length > 0 && (
-              <View style={styles.planList}>
-                <T style={styles.planLabel}>PLAN</T>
-                {planLines.map((line, i) => (
-                  <Row key={i} style={[styles.planRow, i > 0 && styles.planRowLine]}>
-                    <T style={styles.planStep} numberOfLines={2}>{line.label}</T>
-                    <T style={styles.planPace}>{line.pace ? fmtPaceRange(paceFor(state, line.pace, Date.now()), u) : ''}</T>
-                  </Row>
+            {stats.length > 0 && (
+              <View style={styles.statRow}>
+                {stats.map((x) => (
+                  <PopIn key={x.label} delay={next()} style={styles.stat}>
+                    <T style={styles.statValue} numberOfLines={1}>{x.value}</T>
+                    <T style={styles.statLabel} numberOfLines={1}>{x.label}</T>
+                  </PopIn>
                 ))}
               </View>
             )}
 
-            {gpsDenied && !demo && (
-              <Press onPress={() => Linking.openSettings().catch(() => {})} style={styles.warmRow} accessibilityLabel="Location is off. Open Settings">
-                <View style={styles.warmIcon}>
-                  <Ionicons name="location" size={21} color={C.danger} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <T style={styles.warmTitle}>Location is off</T>
-                  <T style={styles.warmSub}>Turn it on in Settings so Lace can measure distance and pace.</T>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={C.grey2} />
-              </Press>
-            )}
+            {shape.length > 1 && <ShapeBar shape={shape} delay={next()} />}
 
-            <Press onPress={() => router.push({ pathname: '/warmup', params: { sessionId: params.sessionId ?? '', workoutId: params.workoutId ?? '' } })} style={styles.warmRow} accessibilityLabel={warmed ? 'Warmed up' : 'Warm up first'}>
-              <View style={[styles.warmIcon, warmed && { backgroundColor: C.goodBg }]}>
-                <Ionicons name={warmed ? 'checkmark' : 'body'} size={21} color={warmed ? C.goodInk : C.ink} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <T style={styles.warmTitle}>{warmed ? 'Warmed up' : 'Warm up first'}</T>
-                <T style={styles.warmSub}>{warmed ? 'Legs are ready. Go.' : '7 dynamic drills · 4 min, guided'}</T>
-              </View>
-              {!warmed && <Ionicons name="chevron-forward" size={18} color={C.grey2} />}
-            </Press>
+            <PopIn delay={next()} style={styles.chipRow}>
+              {gpsDenied && !demo && (
+                <Press onPress={() => Linking.openSettings().catch(() => {})} style={[styles.chip, styles.chipAlert]} accessibilityLabel="Location is off. Open Settings">
+                  <Ionicons name="location" size={15} color={C.danger} />
+                  <T style={[styles.chipText, { color: C.danger }]}>Location off</T>
+                </Press>
+              )}
+              <Press onPress={() => router.push({ pathname: '/warmup', params: { sessionId: params.sessionId ?? '', workoutId: params.workoutId ?? '' } })} style={styles.chip} accessibilityLabel={warmed ? 'Warmed up' : 'Warm up first, 4 minutes'}>
+                <Ionicons name={warmed ? 'checkmark' : 'body'} size={15} color={C.ink} />
+                <T style={styles.chipText}>{warmed ? 'Warmed up' : 'Warm up · 4 min'}</T>
+              </Press>
+            </PopIn>
           </ScrollView>
 
           <View style={styles.footer}>
             <Breathe on={count === null}>
               <Press onPress={begin} style={[styles.controlButton, styles.startControl]} scale={0.96} accessibilityLabel="Start run">
-                <T style={styles.startText}>Start run</T>
+                <T style={styles.startText}>Start</T>
               </Press>
             </Breathe>
           </View>
@@ -621,9 +610,104 @@ function heroFor(L: LiveView, goal: RunGoal | undefined, guided: boolean, workou
   return { value: fmtDist(L.distanceM, u), label: unitLong };
 }
 
-function goalWhy(g: RunGoal, u: Units): string {
-  if (g.kind === 'time') return `Run for ${goalSpoken(g, u)}. Lace counts the time down and tells you when you are done.`;
-  return `Run ${goalSpoken(g, u)}. Lace counts the distance down and tells you when you get there.`;
+function goalWhy(g: RunGoal): string {
+  return g.kind === 'time' ? 'Lace counts down and tells you when you are done.' : 'Lace counts down and tells you when you get there.';
+}
+
+/** One block of the run: a single step, or repeats with their rests ("6 × 400 m"). */
+type Block = { work: boolean; label: string; amount: string; reps: number; pace?: Step['pace']; parts: { work: boolean; s: number }[] };
+
+/** Rough seconds for a step, for layout only. Distance steps use the middle of the target pace. */
+function stepSeconds(state: State, s: Step, now: number): number {
+  if (s.durationS) return s.durationS;
+  if (!s.distanceM) return 300;
+  const [fast, slow] = paceFor(state, s.pace && s.pace !== 'walk' ? s.pace : 'easy', now);
+  return (s.distanceM / 1000) * ((fast + slow) / 2);
+}
+
+/** The steps folded into blocks: warm up, the main set, cool down. */
+function runShape(state: State, steps: Step[], u: Units): Block[] {
+  const now = Date.now();
+  const out: Block[] = [];
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    if (s.kind === 'work' && steps[i + 1]?.kind === 'recover') {
+      const parts: Block['parts'] = [];
+      let n = 0;
+      while (steps[i]?.kind === 'work' && steps[i].label === s.label) {
+        n++;
+        parts.push({ work: true, s: stepSeconds(state, steps[i], now) });
+        if (steps[i + 1]?.kind === 'recover') {
+          parts.push({ work: false, s: stepSeconds(state, steps[i + 1], now) });
+          i += 2;
+        } else i += 1;
+      }
+      i--;
+      // The last rest of a set belongs to nothing; drop it so the bar ends on a rep.
+      if (!parts[parts.length - 1].work) parts.pop();
+      out.push({ work: true, label: s.label, amount: `${n} × ${fmtStepAmount(s, u)}`, reps: n, pace: s.pace, parts });
+    } else {
+      const work = s.kind === 'work';
+      out.push({ work, label: s.label, amount: fmtStepAmount(s, u), reps: 1, pace: s.pace, parts: [{ work, s: stepSeconds(state, s, now) }] });
+    }
+  }
+  return out;
+}
+
+/** Two or three big numbers: the main set, its pace, and the rough total. */
+function readyStats(state: State, steps: Step[], shape: Block[], estMinutes: number | undefined, goal: RunGoal | undefined, u: Units) {
+  if (goal) return [{ value: goalShort(goal, u), label: 'Goal' }];
+  const main = shape.find((b) => b.work) ?? shape[0];
+  if (!main) return [];
+  const out: { value: string; label: string }[] = [{ value: main.amount, label: main.label }];
+  if (main.pace && main.pace !== 'walk') out.push({ value: fmtPaceRange(paceFor(state, main.pace, Date.now()), u), label: `Pace /${u}` });
+  const total = estMinutes ?? Math.round(steps.reduce((a, s) => a + stepSeconds(state, s, Date.now()), 0) / 60);
+  // A one-step run already shows its time as the main number.
+  if (shape.length > 1 && total > 0) out.push({ value: `${total} min`, label: 'Total' });
+  return out;
+}
+
+/** The shape of the run in one slim bar: ink for the work, light for warm up, rests and cool down. Wipes in from the left. */
+function ShapeBar({ shape, delay }: { shape: Block[]; delay: number }) {
+  const C = useColors();
+  const styles = useStyles();
+  const reduced = useReducedMotion();
+  const [w, setW] = useState(0);
+  const reveal = useSharedValue(0);
+  useEffect(() => {
+    if (!w) return;
+    reveal.value = reduced ? withTiming(1, { duration: DUR.fast }) : withDelay(delay, withSpring(1, SPRING.slide));
+    return () => cancelAnimation(reveal);
+  }, [w, reduced, delay, reveal]);
+  const total = shape.reduce((a, b) => a + b.parts.reduce((x, p) => x + p.s, 0), 0) || 1;
+  // Short blocks still get room for their label.
+  const flexes = shape.map((b) => Math.max(b.parts.reduce((x, p) => x + p.s, 0) / total, 0.16));
+  const clip = useAnimatedStyle(() => (reduced ? { opacity: reveal.value } : { width: reveal.value * w }));
+  const said = shape.map((b) => (b.reps > 1 ? `${b.amount} ${b.label.toLowerCase()}` : `${b.label} ${b.amount}`)).join(', ');
+  return (
+    <View style={styles.shape} accessible accessibilityLabel={said}>
+      <View style={styles.shapeTrack} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
+        <Animated.View style={[styles.shapeClip, reduced && { width: w }, clip]}>
+          <View style={[styles.shapeInner, { width: w }]}>
+            {shape.map((b, i) => (
+              <View key={i} style={[styles.shapeBlock, { flex: flexes[i] }]}>
+                {b.parts.map((p, j) => (
+                  <View key={j} style={[styles.shapePart, { flex: p.s, backgroundColor: p.work && b.work ? C.ink : C.fill2 }]} />
+                ))}
+              </View>
+            ))}
+          </View>
+        </Animated.View>
+      </View>
+      <View style={styles.shapeLabels}>
+        {shape.map((b, i) => (
+          <T key={i} style={[styles.shapeLabel, b.work && styles.shapeLabelWork, { flex: flexes[i] }]} numberOfLines={1}>
+            {b.amount}
+          </T>
+        ))}
+      </View>
+    </View>
+  );
 }
 
 /** Heart rate, cadence and calories. On demo GPS heart rate and cadence are simulated from pace. */
@@ -640,24 +724,6 @@ function bodyStatsOf(L: NonNullable<ReturnType<typeof live>>, hrRef: { current: 
 
 function closeLoop(track: LatLng[]): LatLng[] {
   return [...track, track[0]];
-}
-
-function compactSteps(steps: Step[], u: Units) {
-  const out: { label: string; pace?: Step['pace'] }[] = [];
-  for (let i = 0; i < steps.length; i++) {
-    const s = steps[i];
-    if (s.kind === 'work' && steps[i + 1]?.kind === 'recover') {
-      let n = 0;
-      while (steps[i]?.kind === 'work' && steps[i].label === s.label) {
-        n++;
-        i += steps[i + 1]?.kind === 'recover' ? 2 : 1;
-      }
-      i--;
-      const rec = steps.find((x) => x.kind === 'recover')!;
-      out.push({ label: `${n} × ${s.label} ${fmtStepAmount(s, u)} · ${rec.label.toLowerCase()} ${fmtStepAmount(rec, u)}`, pace: s.pace === 'walk' ? undefined : s.pace });
-    } else out.push({ label: `${s.label} · ${fmtStepAmount(s, u)}`, pace: s.pace === 'walk' ? undefined : s.pace });
-  }
-  return out;
 }
 
 type LiveView = NonNullable<ReturnType<typeof live>>;
@@ -852,30 +918,30 @@ const useStyles = makeStyles((C) => ({
   screen: { flex: 1, backgroundColor: C.bg },
   runLayout: { flex: 1 },
   topRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  eyebrow: { color: C.grey, fontSize: 12, fontWeight: '700', letterSpacing: 1.6, textTransform: 'uppercase' },
   roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' },
-  stateMark: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  stateDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.accent },
-  stateText: { color: C.grey, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
   gps: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 32, paddingHorizontal: 9, borderRadius: 16, backgroundColor: C.fill, maxWidth: 132 },
   gpsText: { color: C.ink2, fontWeight: '700', fontSize: 12 },
   gpsRun: { backgroundColor: C.runTrack },
-  readyScroll: { paddingTop: 30, paddingBottom: 24 },
-  readyTitle: { color: C.ink, fontSize: 42, lineHeight: 46, fontWeight: '800', letterSpacing: -1.8, marginTop: 8 },
-  readyMeta: { color: C.grey, fontSize: 16, marginTop: 5, fontVariant: ['tabular-nums'] },
-  coachRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, marginTop: 22, paddingRight: 10 },
-  coachDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.accent, marginTop: 8 },
-  coachCopy: { flex: 1, color: C.ink2, fontSize: 17, lineHeight: 24 },
-  planList: { marginTop: 32 },
-  planLabel: { color: C.grey, fontSize: 12, fontWeight: '700', letterSpacing: 1.5, marginBottom: 2 },
-  planRow: { justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: 10, gap: 14 },
-  planRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.line },
-  planStep: { flex: 1, color: C.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
-  planPace: { color: C.grey, fontSize: 14, fontVariant: ['tabular-nums'], marginTop: 2 },
-  warmRow: { marginTop: 24, backgroundColor: C.card, borderRadius: 20, padding: 15, flexDirection: 'row', alignItems: 'center', gap: 13 },
-  warmIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' },
-  warmTitle: { color: C.ink, fontWeight: '700', fontSize: 16 },
-  warmSub: { color: C.grey, marginTop: 2, fontSize: 14 },
+  readyScroll: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: 24, paddingBottom: 28 },
+  readyTitle: { color: C.ink, fontSize: 44, lineHeight: 48, fontWeight: '800', letterSpacing: -1.8 },
+  readyWhy: { color: C.grey, fontSize: 17, lineHeight: 23, marginTop: 10 },
+  statRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 26, rowGap: 14, marginTop: 30 },
+  stat: { minWidth: 64 },
+  statValue: { color: C.ink, fontSize: 28, lineHeight: 32, fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  statLabel: { color: C.grey, fontSize: 13, fontWeight: '600', marginTop: 2 },
+  shape: { marginTop: 28 },
+  shapeTrack: { height: 10, borderRadius: 5, backgroundColor: C.fill, overflow: 'hidden' },
+  shapeClip: { height: 10, overflow: 'hidden' },
+  shapeInner: { height: 10, flexDirection: 'row', gap: 3 },
+  shapeBlock: { flexDirection: 'row', gap: 2 },
+  shapePart: { height: 10, borderRadius: 3 },
+  shapeLabels: { flexDirection: 'row', gap: 3, marginTop: 7 },
+  shapeLabel: { color: C.grey, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  shapeLabelWork: { color: C.ink, fontWeight: '800' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 28 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 13, borderRadius: 18, backgroundColor: C.fill },
+  chipAlert: { borderWidth: 1, borderColor: C.danger, backgroundColor: 'transparent' },
+  chipText: { color: C.ink, fontSize: 14, fontWeight: '700' },
   footer: { paddingTop: 10 },
   controlButton: { height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },

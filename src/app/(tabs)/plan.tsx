@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { planWeek, statusOf, type SessionStatus } from '@/core/coach';
 import { addDays, dayKey, daysBetween, fmtShortDate, MON_FIRST, WEEKDAY_SHORT } from '@/core/dates';
-import { GOAL_INFO } from '@/core/planner';
+import { goalsInfo, goalsOf } from '@/core/planner';
 import type { Session, State, Step } from '@/core/types';
 import { useNow, useStore } from '@/state/store';
 import { useColors } from '@/ui/appearance';
@@ -45,7 +45,7 @@ export default function Plan() {
     );
   }
 
-  const goal = GOAL_INFO[plan.goal];
+  const goal = goalsInfo(goalsOf(plan));
   const key = dayKey(now);
   const weekStartKey = addDays(plan.startDate, pw.week * 7);
   const benchmark = [...plan.sessions].reverse().find((s) => s.type === 'benchmark');
@@ -296,7 +296,7 @@ function PlanDetailsSheet({ state, now }: { state: State; now: number }) {
   const pw = planWeek(state, now);
   if (!plan || !pw) return null;
 
-  const goal = GOAL_INFO[plan.goal];
+  const goal = goalsInfo(goalsOf(plan));
   const notes = state.notes.slice(0, 3);
   const futureWeeks = Array.from({ length: Math.max(0, pw.weeks - pw.week - 1) }, (_, i) => pw.week + 1 + i);
 

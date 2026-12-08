@@ -2,12 +2,12 @@ import { addDays, dayKey, daysBetween, weekStart, WEEKDAY_LONG, weekday, DAY_MS 
 import { bestSegment, haversine } from './geo';
 import { MILE } from './format';
 import { defaultGoal5k, fiveKFromAnswers, paceRange, riegel } from './paces';
-import { buildPlan, isHard, makeSession } from './planner';
+import { buildPlan, goalsInfo, goalsOf, isHard, makeSession } from './planner';
 import { currentPace, ghostDelta, pause, resume, sample, startActive, tick, workCount, workIndex } from './recorder';
 import { ghostCandidate, learnRoute } from './routes';
 import type { BestKind, CumPoint, Feel, Fix, Goal, LatLng, PaceKind, Profile, Run, Session, SessionType, State, Step } from './types';
 
-export type OnboardingAnswers = Pick<Profile, 'name' | 'goal' | 'runDays' | 'nonstopMin' | 'easyMile' | 'units'>;
+export type OnboardingAnswers = Pick<Profile, 'name' | 'goal' | 'goals' | 'runDays' | 'nonstopMin' | 'easyMile' | 'units'>;
 
 export type Event =
   | { type: 'onboarded'; now: number; answers: OnboardingAnswers }
@@ -22,7 +22,7 @@ export type Event =
   | { type: 'effortRated'; now: number; runId: string; feel: Feel }
   | { type: 'sessionSkipped'; sessionId: string }
   | { type: 'settingsChanged'; patch: Partial<Pick<Profile, 'units' | 'voice' | 'autoPause' | 'demoGps' | 'name' | 'goal5kSec'>> }
-  | { type: 'planRebuilt'; now: number; goal?: Goal; runDays?: number[] }
+  | { type: 'planRebuilt'; now: number; goal?: Goal; goals?: Goal[]; runDays?: number[] }
   | { type: 'routeRenamed'; routeId: string; name: string }
   | { type: 'runDeleted'; runId: string }
   | { type: 'proUnlocked' }
@@ -39,8 +39,11 @@ export function reduce(state: State, e: Event): State {
   switch (e.type) {
     case 'onboarded': {
       const base5kSec = fiveKFromAnswers(e.answers.easyMile, e.answers.nonstopMin);
+      const goals = goalsOf(e.answers);
       const profile: Profile = {
         ...e.answers,
+        goal: goals[0],
+        ...(goals.length > 1 ? { goals } : { goals: undefined }),
         voice: true,
         autoPause: true,
         demoGps: false,
@@ -54,7 +57,8 @@ export function reduce(state: State, e: Event): State {
       if (e.answers.easyMile === 'unsure' && plan.sessions[0]) {
         // No pace yet: the first session becomes a gentle benchmark so paces are real from week 1.
         const first = plan.sessions[0];
-        plan.sessions[0] = { ...makeSession('benchmark', first.date, 0, profile, base5kSec), why: "We don't know your pace yet. Run this mile comfortably hard and every target after it will fit you." };
+        // Always a mile here, even for "go longer": a first-day 5K time trial is too much.
+        plan.sessions[0] = { ...makeSession('benchmark', first.date, 0, { ...profile, goal: 'faster' }, base5kSec), why: 'Run it comfortably hard. It sets every pace after it.' };
       }
       return { version: 1, profile, plan, runs: [], routes: [], notes: [] };
     }
@@ -105,9 +109,10 @@ export function reduce(state: State, e: Event): State {
       return p ? { ...state, profile: { ...p, ...e.patch } } : state;
     case 'planRebuilt': {
       if (!p) return state;
-      const profile = { ...p, goal: e.goal ?? p.goal, runDays: e.runDays ?? p.runDays };
+      const goals = e.goals?.length ? goalsOf({ goal: e.goals[0], goals: e.goals }) : e.goal ? [e.goal] : goalsOf(p);
+      const profile: Profile = { ...p, goal: goals[0], goals: goals.length > 1 ? goals : undefined, runDays: e.runDays ?? p.runDays };
       const plan = buildPlan(profile, dayKey(e.now), fiveKEstimate(state, e.now));
-      const note = { id: `note-${e.now}`, at: e.now, text: `New ${profile.goal === 'faster' ? 'speed' : profile.goal === 'longer' ? 'endurance' : 'habit'} block built around your ${profile.runDays.length} run days.` };
+      const note = { id: `note-${e.now}`, at: e.now, text: `New ${goalsInfo(goals).block.toLowerCase()} built around your ${profile.runDays.length} run days.` };
       return { ...state, profile, plan, notes: [note, ...state.notes] };
     }
     case 'routeRenamed':

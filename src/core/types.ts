@@ -9,7 +9,10 @@ export type EasyMile = 'under8' | '8to10' | '10to12' | 'over12' | 'unsure';
 
 export type Profile = {
   name: string;
+  /** The lead goal: it picks the benchmark (mile or 5K). The first of `goals` in GOAL_ORDER. */
   goal: Goal;
+  /** Every goal picked (one or more), in GOAL_ORDER. Older saves only have `goal`. */
+  goals?: Goal[];
   /** 0 = Sunday ... 6 = Saturday */
   runDays: number[];
   nonstopMin: NonstopMinutes;
@@ -66,6 +69,7 @@ export type Session = {
 
 export type Plan = {
   goal: Goal;
+  goals?: Goal[];
   startDate: string;
   weeks: number;
   sessions: Session[];

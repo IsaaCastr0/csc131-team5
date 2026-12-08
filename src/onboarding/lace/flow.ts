@@ -26,10 +26,11 @@ export type Marks = {
   focus: number; // name field focused / blurred
   blur: number;
   typeAt: number[]; // keystroke times (the mascot nods)
-  goal: number; goalPrev: number; goalAt: number; // index into GOALS, -1 none
+  goalOn: number[]; goalAt: number[]; // one entry per GOALS item: pick as many as you like
   dayOn: number[]; dayAt: number[]; // Monday-first, 7 entries
   ns: number; nsPrev: number; nsAt: number; // index into LEVELS (sets nonstopMin)
-  pace: number; pacePrev: number; paceAt: number; // index into PACE (sets easyMile)
+  pace: number; pacePrev: number; paceAt: number; // index into PACE (sets easyMile), -1 none
+  paceUser: number; // 1 once the runner picks a mile time themselves (then a level change keeps it)
   react: number; // last pick: the mascot hops
   pressId: string; press: number; // last button press (squish)
   nudge: number; nudgeWhat: number; // Next tapped too early: 1 days, 2 level, 3 goal, 4 day cap
@@ -38,35 +39,36 @@ export type Marks = {
 
 export const START: Marks = {
   cont: NEVER, page: 0, pageFrom: 0, pageAt: 0, focus: NEVER, blur: NEVER, typeAt: [],
-  goal: -1, goalPrev: -1, goalAt: 0, dayOn: [0, 0, 0, 0, 0, 0, 0], dayAt: [0, 0, 0, 0, 0, 0, 0],
-  ns: -1, nsPrev: -1, nsAt: 0, pace: -1, pacePrev: -1, paceAt: 0, react: NEVER, pressId: '', press: NEVER,
+  goalOn: [0, 0, 0], goalAt: [0, 0, 0], dayOn: [0, 0, 0, 0, 0, 0, 0], dayAt: [0, 0, 0, 0, 0, 0, 0],
+  ns: -1, nsPrev: -1, nsAt: 0, pace: -1, pacePrev: -1, paceAt: 0, paceUser: 0, react: NEVER, pressId: '', press: NEVER,
   nudge: NEVER, nudgeWhat: 0, hint: 0,
 };
 
 // ------------------------------------------------------------------ the questions (same data the app saves)
 
-/** Goal ids and words from base/src/core/planner.ts GOAL_INFO. */
+/** Goal ids and words from src/core/planner.ts GOAL_INFO (GOAL_ORDER order). `word` names it in a mix on the setup chip. */
 export const GOALS = [
-  { id: 'faster', title: 'Get faster', sub: 'quicker runs' },
-  { id: 'longer', title: 'Go longer', sub: 'longer runs' },
-  { id: 'consistent', title: 'Run consistently', sub: 'make it a habit' },
+  { id: 'faster', title: 'Get faster', sub: 'quicker runs', word: 'Faster' },
+  { id: 'longer', title: 'Go longer', sub: 'longer runs', word: 'Longer' },
+  { id: 'consistent', title: 'Run consistently', sub: 'make it a habit', word: 'Habit' },
 ];
 export const DAYS = [
   { label: 'M', name: 'Mon', v: 1 }, { label: 'T', name: 'Tue', v: 2 }, { label: 'W', name: 'Wed', v: 3 },
   { label: 'T', name: 'Thu', v: 4 }, { label: 'F', name: 'Fri', v: 5 }, { label: 'S', name: 'Sat', v: 6 },
   { label: 'S', name: 'Sun', v: 0 },
 ];
-/** "Which is most like you?" Things people remember doing, not guesses. Each sets Profile.nonstopMin.
- *  note: what the plan does with it (information scent). Levels 3 and 4 open the optional mile time. */
+/** "Which is most like you?" Things people remember doing, not guesses. Each sets Profile.nonstopMin. */
 export const LEVELS = [
-  { v: 5, label: 'Just starting out', short: 'Just starting', note: 'I’ll mix running and walking to start.' },
-  { v: 10, label: 'I can jog about 10 minutes', short: '10 min nonstop', note: 'Short, easy runs to start.' },
-  { v: 20, label: 'I run 20 to 30 minutes sometimes', short: '20–30 min runs', note: 'Easy runs that build over 6 weeks.' },
-  { v: 30, label: 'I run 30+ minutes most weeks', short: '30+ min runs', note: '' },
-  { v: 45, label: 'I run 45+ minutes easily', short: '45+ min runs', note: '' },
+  { v: 5, label: 'Just starting out', short: 'Just starting' },
+  { v: 10, label: 'I can jog about 10 minutes', short: '10 min nonstop' },
+  { v: 20, label: 'I run 20 to 30 minutes sometimes', short: '20–30 min runs' },
+  { v: 30, label: 'I run 30+ minutes most weeks', short: '30+ min runs' },
+  { v: 45, label: 'I run 45+ minutes easily', short: '45+ min runs' },
 ];
-export const PACE_FROM = 3; // first level that shows the mile-time row
-/** Profile.easyMile. 'Not sure' is picked for you: a guess that is too fast would stick, because runs only make the 5K estimate faster. */
+/** From this level on, nothing is picked for you in the mile-time row: people who run 30+ minutes usually know it.
+ *  Below it 'Not sure' is picked for you: a guess that is too fast would stick, because runs only make the 5K estimate faster. */
+export const PACE_FROM = 3;
+/** Profile.easyMile. The row shows for every level once one is picked. */
 export const PACE = [
   { v: 'unsure', label: 'Not sure', w: 82 },
   { v: 'under8', label: 'under 8', w: 72 },
@@ -119,7 +121,7 @@ function dayCount(M: Marks): number {
 export function canLeave(M: Marks): number {
   'worklet';
   // 0 = ok; else what is missing (same codes as nudgeWhat)
-  if (M.page === 1) return M.goal >= 0 ? 0 : 3;
+  if (M.page === 1) return M.goalOn[0] + M.goalOn[1] + M.goalOn[2] > 0 ? 0 : 3;
   if (M.page === 2) {
     if (dayCount(M) < 2) return 1;
     if (M.ns < 0) return 2;
@@ -129,7 +131,7 @@ export function canLeave(M: Marks): number {
 
 export function apply(M0: Marks, e: Ev): Marks {
   'worklet';
-  const M: Marks = { ...M0, dayOn: M0.dayOn.slice(), dayAt: M0.dayAt.slice(), typeAt: M0.typeAt.slice() };
+  const M: Marks = { ...M0, goalOn: M0.goalOn.slice(), goalAt: M0.goalAt.slice(), dayOn: M0.dayOn.slice(), dayAt: M0.dayAt.slice(), typeAt: M0.typeAt.slice() };
   const at = e.at;
   const i = e.i ?? 0;
   if (e.k === 'press') { M.pressId = e.id ?? ''; M.press = at; }
@@ -139,7 +141,9 @@ export function apply(M0: Marks, e: Ev): Marks {
   else if (e.k === 'blur') { M.blur = at; }
   else if (e.k === 'type') { M.typeAt = [at]; }
   else if (e.k === 'goal') {
-    if (M.goal !== i) { M.goalPrev = M.goal; M.goal = i; M.goalAt = at; M.react = at; }
+    M.goalOn[i] = M.goalOn[i] ? 0 : 1;
+    M.goalAt[i] = at;
+    if (M.goalOn[i]) M.react = at;
   } else if (e.k === 'day') {
     const c = dayCount(M);
     if (!M.dayOn[i] && c >= 5) {
@@ -155,9 +159,12 @@ export function apply(M0: Marks, e: Ev): Marks {
   } else if (e.k === 'level') {
     if (M.ns !== i) {
       M.nsPrev = M.ns; M.ns = i; M.nsAt = at; M.react = at;
-      if (i >= PACE_FROM && M.pace < 0) { M.pace = 0; M.pacePrev = -1; M.paceAt = at - 10; }
+      // until the runner picks a mile time, 'Not sure' is picked for newer runners and nothing for the rest
+      const want = i < PACE_FROM ? 0 : -1;
+      if (!M.paceUser && M.pace !== want) { M.pace = want; M.pacePrev = -1; M.paceAt = at - 10; }
     }
   } else if (e.k === 'pace') {
+    M.paceUser = 1;
     if (M.pace !== i) { M.pacePrev = M.pace; M.pace = i; M.paceAt = at; M.react = at; }
   } else if (e.k === 'next') {
     if (at - M.pageAt < 0.25 || M.page < 1 || M.page > 2) return M; // no double advance
@@ -178,6 +185,8 @@ export function apply(M0: Marks, e: Ev): Marks {
 export function spring(tau: number, f: number, z: number): number {
   'worklet';
   if (tau <= 0) return 0;
+  // settle exactly on 1, so things at rest are never a hair off scale 1 (text stays pixel sharp)
+  if (Math.exp(-z * 2 * Math.PI * f * tau) < 0.001) return 1;
   const w = 2 * Math.PI * f;
   const wd = w * Math.sqrt(1 - z * z);
   return 1 - Math.exp(-z * w * tau) * (Math.cos(wd * tau) + ((z * w) / wd) * Math.sin(wd * tau));

@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { dashboard, paceFor, records, statusOf } from '@/core/coach';
 import { addDays, dayKey, fmtDate, MON_FIRST, WEEKDAY_LETTER, WEEKDAY_LONG, weekday } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtHours, fmtPace, fmtPaceRange, fmtStepAmount, unitMeters } from '@/core/format';
-import { GOAL_INFO } from '@/core/planner';
+import { GOAL_INFO, GOAL_ORDER, goalsOf } from '@/core/planner';
 import { Workout } from '@/core/library';
 import type { Goal, Session, State, Step } from '@/core/types';
 import { uid, useStore } from '@/state/store';
@@ -316,21 +316,22 @@ export function GoalSheet({ state }: { state: State }) {
   const C = useColors();
   const { dispatch } = useStore();
   const sheet = useSheet();
-  const [goal, setGoal] = useState<Goal>(state.profile?.goal ?? 'faster');
+  const [goals, setGoals] = useState<Goal[]>(state.profile ? goalsOf(state.profile) : ['faster']);
+  const toggle = (g: Goal) => setGoals((cur) => (cur.includes(g) ? (cur.length > 1 ? cur.filter((x) => x !== g) : cur) : GOAL_ORDER.filter((x) => x === g || cur.includes(x))));
   const [days, setDays] = useState<number[]>(state.profile?.runDays ?? [2, 4, 6]);
   return (
     <View>
       <Eyebrow style={{ marginTop: 2, fontSize: 12, letterSpacing: 1.3 }}>New block</Eyebrow>
       <T style={{ fontSize: 30, fontWeight: '800', letterSpacing: -1.05, lineHeight: 35, marginTop: 10 }}>Change your plan</T>
-      <T style={{ color: C.ink2, marginTop: 7, lineHeight: 22 }}>Your runs and records stay. The next 6 weeks are rebuilt from today.</T>
+      <T style={{ color: C.ink2, marginTop: 7, lineHeight: 22 }}>Pick one or more goals. Your runs and records stay. The next 6 weeks are rebuilt from today.</T>
       <View style={{ gap: 9, marginTop: 18 }}>
-        {(Object.keys(GOAL_INFO) as Goal[]).map((g) => (
-          <Press key={g} onPress={() => setGoal(g)} style={[optStyle, { backgroundColor: C.card, borderColor: goal === g ? C.ink : C.line }]}>
+        {GOAL_ORDER.map((g) => (
+          <Press key={g} onPress={() => toggle(g)} accessibilityLabel={`${GOAL_INFO[g].title}${goals.includes(g) ? ", picked" : ""}`} style={[optStyle, { backgroundColor: C.card, borderColor: goals.includes(g) ? C.ink : C.line }]}>
             <View style={{ flex: 1 }}>
               <T style={{ fontSize: 16, fontWeight: '700' }}>{GOAL_INFO[g].title}</T>
               <T style={{ color: C.grey, marginTop: 2, fontSize: 14, lineHeight: 19 }}>{GOAL_INFO[g].blurb}</T>
             </View>
-            <Ionicons name={goal === g ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={goal === g ? C.ink : C.grey2} />
+            <Ionicons name={goals.includes(g) ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={goals.includes(g) ? C.ink : C.grey2} />
           </Press>
         ))}
       </View>
@@ -341,7 +342,7 @@ export function GoalSheet({ state }: { state: State }) {
         label="Rebuild my plan"
         disabled={days.length < 2}
         onPress={() => {
-          dispatch({ type: 'planRebuilt', now: Date.now(), goal, runDays: days });
+          dispatch({ type: 'planRebuilt', now: Date.now(), goal: goals[0], goals, runDays: days });
           tap('success');
           sheet.close();
         }}

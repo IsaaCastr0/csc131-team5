@@ -85,3 +85,27 @@ test('a goal run keeps its own name and never ticks off a plan session; an open 
   const openOnEasy = finishOn('easy', {});
   expect(openOnEasy.run.sessionId).toBe(openOnEasy.session.id);
 });
+
+test('more than one goal: the plan mixes them, the lead goal picks the benchmark, and a rebuild keeps the mix', () => {
+  const answers = { name: 'Sam', goal: 'longer' as const, goals: ['longer' as const, 'faster' as const], runDays: [1, 3, 6], nonstopMin: 30 as const, easyMile: '8to10' as const, units: 'mi' as const };
+  const s = reduce(emptyState, { type: 'onboarded', now: NOW, answers });
+  expect(s.profile!.goal).toBe('faster');
+  expect(s.profile!.goals).toEqual(['faster', 'longer']);
+  expect(s.plan!.goals).toEqual(['faster', 'longer']);
+  const week1 = new Set(s.plan!.sessions.filter((x) => x.week === 1).map((x) => x.type));
+  expect(week1.has('intervals')).toBe(true);
+  expect(week1.has('long')).toBe(true);
+  expect(s.plan!.sessions.at(-1)!.title).toBe('Benchmark mile');
+  const r = reduce(s, { type: 'planRebuilt', now: NOW, goals: ['consistent', 'longer'] });
+  expect(r.profile!.goal).toBe('longer');
+  expect(r.profile!.goals).toEqual(['longer', 'consistent']);
+  const one = reduce(s, { type: 'planRebuilt', now: NOW, goals: ['consistent'] });
+  expect(one.profile!.goals).toBeUndefined();
+  expect(one.plan!.goal).toBe('consistent');
+});
+
+test('no mile time yet: the first run is a gentle benchmark mile, even when the goal is to go longer', () => {
+  const s = reduce(emptyState, { type: 'onboarded', now: NOW, answers: { name: 'Sam', goal: 'longer', runDays: [1, 3, 6], nonstopMin: 20, easyMile: 'unsure', units: 'mi' } });
+  expect(s.plan!.sessions[0].title).toBe('Benchmark mile');
+  expect(s.plan!.sessions.at(-1)!.title).toBe('Benchmark 5K');
+});

@@ -8,7 +8,18 @@ const VOLUME = [1, 1.1, 1.2, 0.8, 1.25, 1.3];
 const HARD = new Set<SessionType>(['intervals', 'tempo', 'hills', 'benchmark', 'long']);
 export const isHard = (t: SessionType) => HARD.has(t);
 
-const TEMPLATES: Record<Goal, Record<number, SessionType[]>> = {
+/** Goals in priority order: the first one picked leads (faster picks a mile benchmark, longer a 5K). */
+export const GOAL_ORDER: Goal[] = ['faster', 'longer', 'consistent'];
+
+/** Every goal a profile or plan has, in GOAL_ORDER (older saves only have `goal`). */
+export function goalsOf(x: { goal: Goal; goals?: Goal[] }): Goal[] {
+  const picked = x.goals?.length ? GOAL_ORDER.filter((g) => x.goals!.includes(g)) : [];
+  return picked.length ? picked : [x.goal];
+}
+
+/** One week of sessions for each mix of goals, by run days a week. Mixed goals share the week:
+ *  one fast session for "faster", a long run for "longer", easy runs and strides for "consistent". */
+const TEMPLATES: Record<string, Record<number, SessionType[]>> = {
   faster: {
     2: ['intervals', 'easy'],
     3: ['intervals', 'easy', 'tempo'],
@@ -27,6 +38,30 @@ const TEMPLATES: Record<Goal, Record<number, SessionType[]>> = {
     4: ['easy', 'strides', 'easy', 'long'],
     5: ['easy', 'strides', 'recovery', 'easy', 'long'],
   },
+  'faster+longer': {
+    2: ['intervals', 'long'],
+    3: ['intervals', 'easy', 'long'],
+    4: ['intervals', 'easy', 'tempo', 'long'],
+    5: ['intervals', 'easy', 'tempo', 'easy', 'long'],
+  },
+  'faster+consistent': {
+    2: ['easy', 'tempo'],
+    3: ['easy', 'intervals', 'strides'],
+    4: ['easy', 'intervals', 'easy', 'strides'],
+    5: ['easy', 'intervals', 'easy', 'tempo', 'strides'],
+  },
+  'longer+consistent': {
+    2: ['easy', 'long'],
+    3: ['easy', 'strides', 'long'],
+    4: ['easy', 'strides', 'easy', 'long'],
+    5: ['easy', 'tempo', 'easy', 'strides', 'long'],
+  },
+  'faster+longer+consistent': {
+    2: ['intervals', 'long'],
+    3: ['easy', 'intervals', 'long'],
+    4: ['easy', 'intervals', 'strides', 'long'],
+    5: ['easy', 'intervals', 'easy', 'tempo', 'long'],
+  },
 };
 
 export const GOAL_INFO: Record<Goal, { title: string; block: string; blurb: string }> = {
@@ -34,6 +69,20 @@ export const GOAL_INFO: Record<Goal, { title: string; block: string; blurb: stri
   longer: { title: 'Go longer', block: 'Endurance block', blurb: 'Long runs, hills and tempo. Ends with a benchmark 5K.' },
   consistent: { title: 'Run consistently', block: 'Habit block', blurb: 'Easy running that sticks. Run/walk if you need it.' },
 };
+
+const MIXED_INFO: Record<string, { title: string; block: string; blurb: string }> = {
+  'faster+longer': { title: 'Faster and longer', block: 'Speed and endurance block', blurb: 'A fast session and a long run each week. Ends with a benchmark mile.' },
+  'faster+consistent': { title: 'Faster, every week', block: 'Speed and habit block', blurb: 'Easy runs that stick, plus one fast session. Ends with a benchmark mile.' },
+  'longer+consistent': { title: 'Longer, every week', block: 'Endurance and habit block', blurb: 'Easy runs that stick and a long run that grows. Ends with a benchmark 5K.' },
+  'faster+longer+consistent': { title: 'Faster, longer, every week', block: 'All-round block', blurb: 'Easy runs, one fast session and a long run each week. Ends with a benchmark mile.' },
+};
+
+/** Title, block name and blurb for one goal or a mix. */
+export function goalsInfo(goals: Goal[]): { title: string; block: string; blurb: string } {
+  const g = GOAL_ORDER.filter((x) => goals.includes(x));
+  if (g.length <= 1) return GOAL_INFO[g[0] ?? 'consistent'];
+  return MIXED_INFO[g.join('+')];
+}
 
 export const SESSION_INFO: Record<SessionType, { title: string; why: string }> = {
   easy: { title: 'Easy run', why: 'Conversational pace. Most of your fitness is built here.' },
@@ -211,7 +260,8 @@ export function makeSession(type: SessionType, date: string, week: number, profi
 export function buildPlan(profile: Profile, today: string, fiveK: number): Plan {
   const start = weekStart(today);
   const n = Math.min(5, Math.max(2, profile.runDays.length));
-  const assignment = assignDays(profile.runDays.slice(0, 5), TEMPLATES[profile.goal][n]);
+  const goals = goalsOf(profile);
+  const assignment = assignDays(profile.runDays.slice(0, 5), TEMPLATES[goals.join('+')][n]);
   const sessions: Session[] = [];
   for (let w = 0; w < PLAN_WEEKS; w++) {
     for (const [day, type] of assignment) {
@@ -227,5 +277,5 @@ export function buildPlan(profile: Profile, today: string, fiveK: number): Plan 
     const i = sessions.indexOf(target);
     sessions[i] = makeSession('benchmark', target.date, target.week, profile, fiveK);
   }
-  return { goal: profile.goal, startDate: start, weeks: PLAN_WEEKS, sessions };
+  return { goal: goals[0], ...(goals.length > 1 ? { goals } : {}), startDate: start, weeks: PLAN_WEEKS, sessions };
 }

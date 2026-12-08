@@ -7,7 +7,7 @@ import { dashboard, raceEstimates, records } from '@/core/coach';
 import { fmtMonthYear, fmtShortDate } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtHours, fmtPace } from '@/core/format';
 import { demoState } from '@/core/demo';
-import { GOAL_INFO } from '@/core/planner';
+import { goalsInfo, goalsOf } from '@/core/planner';
 import { useNow, useStore } from '@/state/store';
 import { ProgressDots, RouteTrace } from '@/ui/charts';
 import { useAppearance, useColors } from '@/ui/appearance';
@@ -55,7 +55,7 @@ export default function You() {
         <View style={{ flex: 1, paddingVertical: 14 }}>
           <T style={{ fontSize: 26, fontWeight: '800', letterSpacing: -0.8 }} numberOfLines={1}>{p.name}</T>
           <T style={{ color: C.grey, fontSize: 14, marginTop: 1 }}>{`Running since ${fmtMonthYear(p.joinedAt)}`}</T>
-          <T style={{ color: C.ink2, fontSize: 14, marginTop: 2 }}>{`Goal: ${GOAL_INFO[p.goal].title.toLowerCase()}, ${p.runDays.length} ${p.runDays.length === 1 ? 'day' : 'days'} a week`}</T>
+          <T style={{ color: C.ink2, fontSize: 14, marginTop: 2 }}>{`${goalsOf(p).length > 1 ? 'Goals' : 'Goal'}: ${goalsInfo(goalsOf(p)).title.toLowerCase()}, ${p.runDays.length} ${p.runDays.length === 1 ? 'day' : 'days'} a week`}</T>
         </View>
       </View>
       <Hairline />
@@ -117,7 +117,7 @@ export default function You() {
       <ToggleRow label="Voice coaching" sub="Spoken cues for steps and splits" on={p.voice} onChange={(v) => dispatch({ type: 'settingsChanged', patch: { voice: v } })} />
       <ToggleRow label="Auto-pause" sub="Stops the clock at crossings" on={p.autoPause} onChange={(v) => dispatch({ type: 'settingsChanged', patch: { autoPause: v } })} />
       <ToggleRow label="Demo GPS" sub="Replays a route for indoor testing" on={p.demoGps} onChange={(v) => dispatch({ type: 'settingsChanged', patch: { demoGps: v } })} />
-      <SettingRow label="Goal and run days" sub={`${GOAL_INFO[p.goal].title} · ${p.runDays.length} days`} chevron onPress={() => sheet.open(<GoalSheet state={state} />)} />
+      <SettingRow label="Goals and run days" sub={`${goalsInfo(goalsOf(p)).title} · ${p.runDays.length} days`} chevron onPress={() => sheet.open(<GoalSheet state={state} />)} />
       <SettingRow label="Lace Pro" value={p.pro ? 'Active' : 'Upgrade'} chevron={!p.pro} onPress={p.pro ? undefined : () => sheet.open(<Paywall />)} />
       <SettingRow label="Test lab" chevron onPress={() => router.push('/lab')} last />
     </Section>
