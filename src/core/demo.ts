@@ -2,6 +2,7 @@ import { addDays, dayKey, dayStart, weekday, weekStart } from './dates';
 import { haversine, offset } from './geo';
 import { MILE } from './format';
 import { paceMid } from './paces';
+import { BRIDGES_LOOP, HORNET_TRACK, RIVER_TRAIL } from './places';
 import { buildPlan } from './planner';
 import type { CumPoint, Fix, LatLng, PaceKind, Profile, RepResult, Route, Run, Session, State, Step } from './types';
 
@@ -63,16 +64,10 @@ export function pathWalker(path: LatLng[]) {
   };
 }
 
-export const DEMO_PLACES = {
-  park: { center: [40.7812, -73.9665] as LatLng, length: 5000, seed: 7, aspect: 0.55, wobble: 1, rot: 1.05 },
-  long: { center: [40.7845, -73.9625] as LatLng, length: 9600, seed: 21, aspect: 0.42, wobble: 1.2, rot: 1.1 },
-  track: { center: [40.7965, -73.9585] as LatLng, length: 400, seed: 1, aspect: 0.5, wobble: 0, rot: 0.2 },
-};
+/** Where the sample runs happen: real paths at Sacramento State (see places.ts). */
+export const DEMO_PLACES = { park: BRIDGES_LOOP, long: RIVER_TRAIL, track: HORNET_TRACK };
 
-export const demoPath = (k: keyof typeof DEMO_PLACES) => {
-  const p = DEMO_PLACES[k];
-  return loopPath(p.center, p.length, p.seed, p.aspect, p.wobble, p.rot);
-};
+export const demoPath = (k: keyof typeof DEMO_PLACES): LatLng[] => DEMO_PLACES[k];
 
 type Seg = { distanceM: number; pace: number; step?: Step };
 
@@ -150,6 +145,9 @@ export function demoState(now: number): State {
   const park = demoPath('park');
   const long = demoPath('long');
   const track = demoPath('track');
+  // One lap of each real path, to the metre, so every easy run and long run lines up as a route.
+  const parkM = Math.round(pathWalker(park).total);
+  const longM = Math.round(pathWalker(long).total);
   const runs: Run[] = [];
   const at = (key: string, hour: number) => dayStart(key) + hour * 3_600_000 + Math.floor(r() * 40) * 60_000;
   const fitnessAt = (key: string) => {
@@ -157,7 +155,7 @@ export function demoState(now: number): State {
     return 25 * 60 + 40 + daysAgo * 1.4; // getting fitter
   };
 
-  // Before the plan: easy laps of the park and weekend long loops.
+  // Before the plan: easy laps of the bridges loop and weekend long runs on the river trail.
   for (let i = 56; i > 14; i--) {
     const key = addDays(todayKey, -i);
     if (!runDays.includes(weekday(key)) || dayStart(key) >= dayStart(planStart)) continue;
@@ -170,7 +168,7 @@ export function demoState(now: number): State {
         startedAt: at(key, isLong ? 8 : 7),
         title: isLong ? 'Morning run' : r() < 0.5 ? 'Morning run' : 'Evening run',
         path: isLong ? long : park,
-        segs: [{ distanceM: isLong ? 9600 : 5000, pace: paceMid(f, isLong ? 'long' : 'easy') }],
+        segs: [{ distanceM: isLong ? longM : parkM, pace: paceMid(f, isLong ? 'long' : 'easy') }],
         r,
       }),
     );
@@ -186,7 +184,7 @@ export function demoState(now: number): State {
     const f = fitnessAt(s.date);
     const onTrack = s.type === 'intervals';
     const onPark = s.type === 'easy' || s.type === 'strides' || s.type === 'recovery';
-    const segs = onPark ? [{ distanceM: 5000, pace: paceMid(f, 'easy') }] : segsForSteps(s.steps, f);
+    const segs = onPark ? [{ distanceM: parkM, pace: paceMid(f, 'easy') }] : segsForSteps(s.steps, f);
     const run = synthRun({ id: `demo-${s.date}`, startedAt: at(s.date, 7), title: s.title, path: onTrack ? track : s.type === 'long' ? long : park, segs, r, session: s });
     run.feel = s.type === 'intervals' ? 4 : s.type === 'tempo' ? 3 : 2;
     runs.push(run);
@@ -201,8 +199,8 @@ export function demoState(now: number): State {
     for (const run of pathRuns) run.routeId = id;
     routes.push({ id, name, start: path[0], end: path[0], distanceM: dist, track: best.track, runIds: pathRuns.map((x) => x.id), bestRunId: best.id, bestS: best.movingS });
   };
-  mkRoute('route-park', 'Park loop', park, 5000, runs.filter((x) => Math.abs(x.distanceM - 5000) < 30 && !x.sessionType?.match(/tempo|intervals|benchmark/)));
-  mkRoute('route-long', 'Reservoir long loop', long, 9600, runs.filter((x) => Math.abs(x.distanceM - 9600) < 50));
+  mkRoute('route-park', 'Bridges loop', park, parkM, runs.filter((x) => Math.abs(x.distanceM - parkM) < 30 && !x.sessionType?.match(/tempo|intervals|benchmark/)));
+  mkRoute('route-long', 'River trail', long, longM, runs.filter((x) => Math.abs(x.distanceM - longM) < 50));
 
   const notes = [
     { id: 'demo-n1', at: now - 5 * 86_400_000, text: 'Hard is the point today. Your next run stays easy.', runId: runs.find((x) => x.sessionType === 'intervals')?.id },

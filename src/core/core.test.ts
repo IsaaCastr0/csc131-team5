@@ -27,6 +27,45 @@ test('demo state has a session today and a lively dashboard', () => {
   expect(fiveKEstimate(s, NOW)).toBeLessThan(s.profile!.base5kSec);
 });
 
+test('sample runs happen at Sacramento State and line up as two routes', () => {
+  const s = demoState(NOW);
+  for (const r of s.runs)
+    for (const [lat, lng] of r.track) {
+      expect(lat).toBeGreaterThan(38.55);
+      expect(lat).toBeLessThan(38.575);
+      expect(lng).toBeGreaterThan(-121.435);
+      expect(lng).toBeLessThan(-121.37);
+    }
+  expect(s.routes.map((r) => r.name)).toEqual(['Bridges loop', 'River trail']);
+  expect(s.routes[0].runIds.length).toBeGreaterThan(5);
+  expect(s.routes[1].runIds.length).toBeGreaterThan(2);
+});
+
+test('demo day: a new runner with no mile time runs the benchmark on Demo GPS, and every pace moves to match it', () => {
+  let s = reduce(emptyState, { type: 'onboarded', now: NOW, answers: { name: 'Sam', goal: 'faster', runDays: [2, 4, 6], nonstopMin: 30, easyMile: 'unsure', units: 'mi' } });
+  const first = s.plan!.sessions[0];
+  expect(first.type).toBe('benchmark');
+  const before = s.profile!.base5kSec;
+  s = reduce(s, { type: 'runStarted', now: NOW, id: 'b1', sessionId: first.id });
+  const runner = demoRunner(demoPath('park'));
+  // Like the live screen: easy pace for warm-up and cool-down, a hard 7:30 mile for the effort.
+  for (let i = 1; i <= 3000 && s.active; i++) {
+    const kind = s.active.steps[s.active.stepIndex]?.pace;
+    if (s.active.stepIndex >= s.active.steps.length) break;
+    s = reduce(s, { type: 'sampled', fix: runner.step(NOW + i * 1000, kind === 'benchmark' ? 280 : 400) });
+  }
+  s = reduce(s, { type: 'runFinished', now: NOW + 3001 * 1000 });
+  const run = s.runs[0];
+  expect(run.sessionId).toBe(first.id);
+  const effort = run.reps.find((r) => r.pace === 'benchmark')!;
+  expect(effort.distanceM).toBeGreaterThan(1500);
+  expect(s.profile!.base5kSec).not.toBe(before);
+  // A mile at about 7:20 predicts a 5K near 24 minutes.
+  expect(s.profile!.base5kSec).toBeGreaterThan(23 * 60);
+  expect(s.profile!.base5kSec).toBeLessThan(25.5 * 60);
+  expect(s.notes[0].text).toBe('Benchmark logged. Every target pace now comes from this run.');
+});
+
 test('a replayed run records distance, auto-pauses at the stop, races the ghost and links to today', () => {
   let s = demoState(NOW);
   const t = today(s, NOW);
