@@ -1,24 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ReactNode, useState } from 'react';
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
-import { raceEstimates, records } from '@/core/coach';
+import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { dashboard, raceEstimates, records } from '@/core/coach';
 import { fmtMonthYear, fmtShortDate } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtHours, fmtPace } from '@/core/format';
 import { demoState } from '@/core/demo';
 import { GOAL_INFO } from '@/core/planner';
 import { useNow, useStore } from '@/state/store';
-import { RouteTrace } from '@/ui/charts';
+import { ProgressDots, RouteTrace } from '@/ui/charts';
 import { useAppearance, useColors } from '@/ui/appearance';
-import { useFrame } from '@/ui/frame';
 import { Button, Card, Press, Row, T, tap } from '@/ui/kit';
 import { GoalSheet, Paywall } from '@/ui/sheets';
 import { useSheet } from '@/ui/sheet';
+import { TabPage } from '@/ui/screen';
 
 export default function You() {
   const { state, dispatch } = useStore();
   const now = useNow();
-  const frame = useFrame();
   const sheet = useSheet();
   const { mode, setMode } = useAppearance();
   const C = useColors();
@@ -26,33 +25,55 @@ export default function You() {
   const [name, setName] = useState('');
   const [erase, setErase] = useState(false);
   const [sample, setSample] = useState(false);
-  const [showAll, setShowAll] = useState(false);
   const p = state.profile;
   if (!p) return null;
   const u = p.units;
   const rec = records(state);
   const races = raceEstimates(state, now);
-  const wide = frame.mode === 'web' && frame.width >= 980;
-  const runs = showAll ? state.runs : state.runs.slice(0, 6);
+  const f = dashboard(state, now).fitness;
+  const initials =
+    p.name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('') || 'R';
 
   const profile = (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
       <View style={{ minHeight: 84, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}>
-          <T style={{ fontSize: 22, fontWeight: '800' }}>{p.name.slice(0, 1).toUpperCase()}</T>
+        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.fill2, alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ fontSize: 21, fontWeight: '800', color: C.ink2 }}>{initials}</T>
         </View>
-        <View style={{ flex: 1 }}>
-          <T style={{ fontSize: 26, fontWeight: '800', letterSpacing: -0.8 }}>{p.name}</T>
+        <View style={{ flex: 1, paddingVertical: 14 }}>
+          <T style={{ fontSize: 26, fontWeight: '800', letterSpacing: -0.8 }} numberOfLines={1}>{p.name}</T>
           <T style={{ color: C.grey, fontSize: 14, marginTop: 1 }}>{`Running since ${fmtMonthYear(p.joinedAt)}`}</T>
+          <T style={{ color: C.ink2, fontSize: 14, marginTop: 2 }}>{`Goal: ${GOAL_INFO[p.goal].title.toLowerCase()}, ${p.runDays.length} ${p.runDays.length === 1 ? 'day' : 'days'} a week`}</T>
         </View>
       </View>
       <Hairline />
-      <View style={{ minHeight: 68, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center' }}>
+      <T style={{ color: C.grey, fontSize: 13, fontWeight: '700', paddingHorizontal: 18, paddingTop: 12 }}>All time</T>
+      <View style={{ minHeight: 60, paddingHorizontal: 18, paddingBottom: 6, flexDirection: 'row', alignItems: 'center' }}>
         <Stat value={String(rec.totals.runs)} label="runs" />
         <Stat value={fmtDist(rec.totals.distanceM, u, 0)} label={u === 'mi' ? 'miles' : 'km'} />
         <Stat value={fmtHours(rec.totals.movingS)} label="hours" />
       </View>
     </Card>
+  );
+
+  const fitness = (
+    <Section title="Estimated 5K">
+      <View style={{ padding: 18 }}>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <T style={{ fontSize: 34, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] }}>{fmtDuration(f.est)}</T>
+          <T style={{ color: C.ink2, fontSize: 14, marginBottom: 5 }}>{`Goal ${fmtDuration(f.goal)} · ${f.est > f.goal ? `${fmtDuration(f.est - f.goal)} to go` : 'reached'}`}</T>
+        </Row>
+        <T style={{ color: C.grey, fontSize: 13, marginTop: 2, marginBottom: 14 }}>
+          {f.fourWeeksAgo > f.est ? `From your runs in the last 6 weeks. ${fmtDuration(f.fourWeeksAgo - f.est)} faster than 4 weeks ago.` : 'From your runs in the last 6 weeks. A benchmark run sharpens it.'}
+        </T>
+        <ProgressDots value={Math.max(f.est, f.goal)} start={f.start + 30} goal={f.goal} classic />
+      </View>
+    </Section>
   );
 
   const settings = (
@@ -166,41 +187,9 @@ export default function You() {
     </Section>
   ) : null;
 
-  const history = (
-    <Section title="Run history" right={<T style={{ color: C.grey, fontSize: 13 }}>{state.runs.length}</T>}>
-      {runs.map((r, i) => {
-        const showAllRow = state.runs.length > 6;
-        return (
-          <RowShell key={r.id} minHeight={68} last={i === runs.length - 1 && !showAllRow} separatorInset={72} onPress={() => router.push(`/run/${r.id}`)}>
-            <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: C.fill, overflow: 'hidden' }}>
-              <RouteTrace track={r.track} width={42} height={42} strokeWidth={1.5} dots={false} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T style={{ fontWeight: '700', fontSize: 16 }} numberOfLines={1}>{r.title}</T>
-              <T style={{ color: C.grey, fontSize: 13, marginTop: 1 }}>{fmtShortDate(r.startedAt)}</T>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <T style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{`${fmtDist(r.distanceM, u)} ${u}`}</T>
-              <T style={{ color: C.grey, fontSize: 13, marginTop: 1, fontVariant: ['tabular-nums'] }}>{fmtDuration(r.movingS)}</T>
-            </View>
-          </RowShell>
-        );
-      })}
-      {state.runs.length > 6 && (
-        <RowShell minHeight={52} last onPress={() => setShowAll(!showAll)}>
-          <T style={{ flex: 1, textAlign: 'center', fontWeight: '700' }}>{showAll ? 'Show less' : `Show all ${state.runs.length}`}</T>
-        </RowShell>
-      )}
-      {!state.runs.length && (
-        <View style={{ minHeight: 76, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 }}>
-          <T style={{ color: C.grey, textAlign: 'center' }}>No runs yet. Your first one shows up here.</T>
-        </View>
-      )}
-    </Section>
-  );
-
   const data = (
     <View>
+      <T style={{ color: C.grey, fontSize: 13, fontWeight: '700', paddingHorizontal: 6, marginBottom: 7 }}>Demo and data</T>
       <Card style={{ padding: 0, overflow: 'hidden' }}>
         {/* Demo day: replay the first-run flow without losing runs, or fill the app with sample runs. */}
         <SettingRow label="Replay onboarding" sub="Your runs stay" chevron onPress={() => router.push('/onboarding')} />
@@ -246,38 +235,16 @@ export default function You() {
   );
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: frame.insets.top + (frame.mode === 'web' ? 90 : 14), paddingBottom: frame.mode === 'web' ? 60 : 130, paddingHorizontal: 16, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
-      {wide ? (
-        <View style={{ width: '100%', maxWidth: 1120, flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
-          <Col>
-            {profile}
-            {settings}
-            {data}
-          </Col>
-          <Col>
-            {recordsCard}
-            {predictions}
-            {routes}
-            {history}
-          </Col>
-        </View>
-      ) : (
-        <Col style={{ width: '100%', maxWidth: 560 }}>
-          {profile}
-          {settings}
-          {recordsCard}
-          {predictions}
-          {routes}
-          {history}
-          {data}
-        </Col>
-      )}
-    </ScrollView>
+    <TabPage title="You">
+      {profile}
+      {fitness}
+      {recordsCard}
+      {predictions}
+      {routes}
+      {settings}
+      {data}
+    </TabPage>
   );
-}
-
-function Col({ children, style }: { children: ReactNode; style?: object }) {
-  return <View style={[{ flex: 1, gap: 12 }, style]}>{children}</View>;
 }
 
 function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {

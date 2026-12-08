@@ -284,10 +284,10 @@ export default function LiveRun() {
   const wrap = frame.mode === 'web' ? { maxWidth: 520, width: '100%' as const, alignSelf: 'center' as const } : undefined;
   const compact = frame.height < 740;
 
-  // ───────── go=1: a clay screen while we check the permission, so the ready screen never flashes
+  // ───────── go=1: a plain screen while we check the permission, so the ready screen never flashes
   if (!L && goPending && count === null) {
     return (
-      <View style={[styles.screen, { backgroundColor: C.clay }]}>
+      <View style={[styles.screen, { backgroundColor: C.runBg }]}>
         <StatusBar style="dark" />
       </View>
     );
@@ -368,7 +368,7 @@ export default function LiveRun() {
     );
   }
 
-  // ───────── recording: one clay page. Swipe between the numbers and the map.
+  // ───────── recording: one run page. Swipe between the numbers and the map.
   const paused = L.phase !== 'running';
   const step = L.step;
   const guidance = paused ? undefined : L.guidance === 'on' ? 'right on pace' : L.guidance === 'fast' ? 'ease off a touch' : L.guidance === 'slow' ? 'pick it up gently' : undefined;
@@ -413,21 +413,21 @@ export default function LiveRun() {
   const progressCaption = goal ? `Goal ${goalShort(goal, u)}` : steps.length ? `Workout · ${target.detail}` : '';
 
   return (
-    <View style={[styles.screen, { backgroundColor: C.clay }]}>
+    <View style={[styles.screen, { backgroundColor: C.runBg }]}>
       <StatusBar style="dark" />
       <View style={[styles.runLayout, { paddingTop: top, paddingBottom: bottom }, wrap]}>
         <View style={[styles.topRow, { paddingHorizontal: 20 }]}>
-          <Press onPress={() => setLocked(true)} style={styles.clayRound} accessibilityLabel="Lock screen">
-            <Ionicons name="lock-open" size={18} color={C.onClay} />
+          <Press onPress={() => setLocked(true)} style={styles.runRound} accessibilityLabel="Lock screen">
+            <Ionicons name="lock-open" size={18} color={C.runInk} />
           </Press>
           <View style={styles.headerCenter}>
-            <T style={styles.clayTitle} numberOfLines={1}>{L.title}</T>
+            <T style={styles.runTitle} numberOfLines={1}>{L.title}</T>
             <View style={styles.phaseRow}>
-              <View style={[styles.clayDot, paused && { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: C.onClay }]} />
-              <T style={styles.clayPhase}>{phaseLabel}</T>
+              <View style={[styles.runDot, paused && { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: C.runInk }]} />
+              <T style={styles.runPhase}>{phaseLabel}</T>
             </View>
           </View>
-          <GpsPill clay demo={demo} speed={speed} onSpeed={() => setSpeed((x) => (x === 1 ? 5 : x === 5 ? 20 : 1))} fix={null} quality={L.gps} note={gpsHow === 'foreground' ? 'stops if locked' : undefined} />
+          <GpsPill onPage demo={demo} speed={speed} onSpeed={() => setSpeed((x) => (x === 1 ? 5 : x === 5 ? 20 : 1))} fix={null} quality={L.gps} note={gpsHow === 'foreground' ? 'stops if locked' : undefined} />
         </View>
 
         <View style={{ flex: 1 }} onLayout={(e) => setPageW(Math.round(e.nativeEvent.layout.width))}>
@@ -453,7 +453,7 @@ export default function LiveRun() {
                 <View style={styles.heroWrap}>
                   {hero.eyebrow ? <T style={styles.heroEyebrow} numberOfLines={1}>{hero.eyebrow}</T> : null}
                   <T
-                    style={[styles.giant, { fontSize: giantSize, lineHeight: Math.round(giantSize * 1.06), letterSpacing: -giantSize * 0.03, paddingHorizontal: Math.round(giantSize * 0.08) }, paused && { color: C.onClay2 }]}
+                    style={[styles.giant, { fontSize: giantSize, lineHeight: Math.round(giantSize * 1.06), letterSpacing: -giantSize * 0.03, paddingHorizontal: Math.round(giantSize * 0.08) }, paused && { color: C.runInk2 }]}
                     numberOfLines={1}
                     accessibilityLabel={`${hero.value} ${hero.label}`}>
                     {hero.value}
@@ -464,8 +464,8 @@ export default function LiveRun() {
 
                 {hero.progress !== undefined ? (
                   <View style={styles.progressBlock}>
-                    <View style={styles.clayTrack}>
-                      <View style={[styles.clayFill, { width: `${clamp(hero.progress) * 100}%` }]} />
+                    <View style={styles.runTrack}>
+                      <View style={[styles.runFill, { width: `${clamp(hero.progress) * 100}%` }]} />
                     </View>
                     <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
                       <T style={styles.progressText} numberOfLines={1}>{progressCaption}</T>
@@ -473,7 +473,7 @@ export default function LiveRun() {
                     </Row>
                   </View>
                 ) : null}
-                <T style={[styles.clayCoach, compact && { marginTop: 8 }]} numberOfLines={2}>{coachLine}</T>
+                <T style={[styles.runCoach, compact && { marginTop: 8 }]} numberOfLines={2}>{coachLine}</T>
               </View>
 
               <View style={[styles.page, { width: pageW }]} accessibilityLabel="Run map">
@@ -516,17 +516,17 @@ export default function LiveRun() {
           )}
         </View>
 
-        <View style={[styles.clayControls, compact && { paddingTop: 6 }]}>
+        <View style={[styles.runControls, compact && { paddingTop: 6 }]}>
           {paused ? (
             <Row style={{ gap: 18, alignItems: 'center', justifyContent: 'center' }}>
               <HoldButton onDone={() => finish()} />
               <Press onPress={resume} style={[styles.bigRound, compact && styles.bigRoundCompact]} scale={0.95} accessibilityLabel="Resume">
-                <Ionicons name="play" size={compact ? 34 : 40} color={C.clay} style={{ marginLeft: 5 }} />
+                <Ionicons name="play" size={compact ? 34 : 40} color={C.runBg} style={{ marginLeft: 5 }} />
               </Press>
             </Row>
           ) : (
             <Press onPress={pause} style={[styles.bigRound, compact && styles.bigRoundCompact]} scale={0.95} accessibilityLabel="Pause">
-              <Ionicons name="pause" size={compact ? 34 : 40} color={C.clay} />
+              <Ionicons name="pause" size={compact ? 34 : 40} color={C.runBg} />
             </Press>
           )}
           <Row style={styles.dots}>
@@ -560,7 +560,7 @@ export default function LiveRun() {
   );
 }
 
-/** The giant number in the middle of the clay page, by kind of run. */
+/** The giant number in the middle of the run page, by kind of run. */
 function heroFor(L: LiveView, goal: RunGoal | undefined, guided: boolean, workoutProgress: number, u: Units): { eyebrow?: string; value: string; label: string; progress?: number } {
   const unitLong = u === 'mi' ? 'Miles' : 'Kilometers';
   if (goal) {
@@ -674,22 +674,22 @@ function clamp(n: number) {
   return Math.min(1, Math.max(0, n));
 }
 
-function GpsPill({ demo, speed, onSpeed, fix, quality, note, clay }: { demo: boolean; speed: number; onSpeed?: () => void; fix: Fix | null; quality?: 'none' | 'good' | 'ok' | 'poor'; note?: string; clay?: boolean }) {
+function GpsPill({ demo, speed, onSpeed, fix, quality, note, onPage }: { demo: boolean; speed: number; onSpeed?: () => void; fix: Fix | null; quality?: 'none' | 'good' | 'ok' | 'poor'; note?: string; onPage?: boolean }) {
   const C = useColors();
   const styles = useStyles();
   const q = quality ?? (demo ? 'good' : !fix ? 'none' : fix.acc <= 10 ? 'good' : fix.acc <= 25 ? 'ok' : 'poor');
   const bars = q === 'good' ? 3 : q === 'ok' ? 2 : q === 'poor' ? 1 : 0;
-  // On the clay page every mark is dark; signal strength reads from how many bars are filled.
-  const barColor = clay ? C.onClay : q === 'good' ? C.good : q === 'none' ? C.fill2 : C.warn;
-  const idle = clay ? C.clayTrack : C.fill2;
+  // On the run page every mark is dark; signal strength reads from how many bars are filled.
+  const barColor = onPage ? C.runInk : q === 'good' ? C.good : q === 'none' ? C.fill2 : C.warn;
+  const idle = onPage ? C.runTrack : C.fill2;
   return (
-    <Pressable onPress={onSpeed} disabled={!onSpeed || !demo} style={[styles.gps, clay && styles.gpsClay]} accessibilityLabel={demo ? `Demo GPS ${speed} times` : 'GPS status'}>
+    <Pressable onPress={onSpeed} disabled={!onSpeed || !demo} style={[styles.gps, onPage && styles.gpsRun]} accessibilityLabel={demo ? `Demo GPS ${speed} times` : 'GPS status'}>
       <Row style={{ gap: 2, alignItems: 'flex-end' }}>
         {[0, 1, 2].map((i) => (
           <View key={i} style={{ width: 3.5, height: 5 + i * 4, borderRadius: 1.5, backgroundColor: i < bars ? barColor : idle }} />
         ))}
       </Row>
-      <T style={[styles.gpsText, clay && { color: C.onClay }]} numberOfLines={1}>{demo ? `Demo ${speed}×` : q === 'none' ? 'Finding GPS' : note ? `GPS · ${note}` : 'GPS'}</T>
+      <T style={[styles.gpsText, onPage && { color: C.runInk }]} numberOfLines={1}>{demo ? `Demo ${speed}×` : q === 'none' ? 'Finding GPS' : note ? `GPS · ${note}` : 'GPS'}</T>
     </Pressable>
   );
 }
@@ -720,7 +720,7 @@ function Countdown({ n }: { n: number }) {
   }, [n, reduced, opacity, scale]);
   const animated = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }));
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: C.clay, alignItems: 'center', justifyContent: 'center', zIndex: 30 }]}>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: C.runBg, alignItems: 'center', justifyContent: 'center', zIndex: 30 }]}>
       <StatusBar style="dark" />
       <Animated.View style={animated}>
         <T style={styles.countText}>{n}</T>
@@ -750,8 +750,8 @@ function HoldButton({ onDone }: { onDone: () => void }) {
   const fill = useAnimatedStyle(() => reduced ? { opacity: progress.value * 0.7, width: '100%' } : { opacity: 1, width: `${progress.value * 100}%` });
   return (
     <Pressable onPressIn={start} onPressOut={cancel} accessibilityLabel="Hold to finish" accessibilityRole="button" style={styles.finishBtn}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.clayTrack }, fill]} />
-      <Ionicons name="stop" size={18} color={C.onClay} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.runTrack }, fill]} />
+      <Ionicons name="stop" size={18} color={C.runInk} />
       <T style={styles.finishLabel}>Hold to finish</T>
     </Pressable>
   );
@@ -781,9 +781,9 @@ function LockOverlay({ onUnlock, bottom }: { onUnlock: () => void; bottom: numbe
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: C.scrim, zIndex: 40, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: bottom + 20 }]}>
       <Pressable onPressIn={start} onPressOut={cancel} accessibilityLabel="Hold to unlock" accessibilityRole="button" style={styles.unlockBtn}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.clayTrack }, fill]} />
-        <Ionicons name="lock-closed" size={16} color={C.onClay} />
-        <T style={{ color: C.onClay, fontWeight: '800' }}>Hold to unlock</T>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.runTrack }, fill]} />
+        <Ionicons name="lock-closed" size={16} color={C.runInk} />
+        <T style={{ color: C.runInk, fontWeight: '800' }}>Hold to unlock</T>
       </Pressable>
     </View>
   );
@@ -800,7 +800,7 @@ const useStyles = makeStyles((C) => ({
   stateText: { color: C.grey, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
   gps: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 32, paddingHorizontal: 9, borderRadius: 16, backgroundColor: C.fill, maxWidth: 132 },
   gpsText: { color: C.ink2, fontWeight: '700', fontSize: 12 },
-  gpsClay: { backgroundColor: C.clayTrack },
+  gpsRun: { backgroundColor: C.runTrack },
   readyScroll: { paddingTop: 30, paddingBottom: 24 },
   readyTitle: { color: C.ink, fontSize: 42, lineHeight: 46, fontWeight: '800', letterSpacing: -1.8, marginTop: 8 },
   readyMeta: { color: C.grey, fontSize: 16, marginTop: 5, fontVariant: ['tabular-nums'] },
@@ -821,47 +821,47 @@ const useStyles = makeStyles((C) => ({
   controlButton: { height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   phaseRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  startControl: { backgroundColor: C.clay },
-  startText: { color: C.onClay, fontSize: 19, fontWeight: '900', letterSpacing: 0.4, textTransform: 'uppercase' },
+  startControl: { backgroundColor: C.runBg },
+  startText: { color: C.runInk, fontSize: 19, fontWeight: '900', letterSpacing: 0.4, textTransform: 'uppercase' },
   // clay running page
-  clayRound: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.clayTrack, alignItems: 'center', justifyContent: 'center' },
-  clayTitle: { color: C.onClay, fontWeight: '800', fontSize: 15, maxWidth: '100%' },
-  clayDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.onClay },
-  clayPhase: { color: C.onClay, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
+  runRound: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.runTrack, alignItems: 'center', justifyContent: 'center' },
+  runTitle: { color: C.runInk, fontWeight: '800', fontSize: 15, maxWidth: '100%' },
+  runDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.runInk },
+  runPhase: { color: C.runInk, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
   page: { flex: 1, paddingHorizontal: 20 },
   topStats: { flexDirection: 'row', marginTop: 18 },
   mapTopStats: { flexDirection: 'row', marginTop: 18, marginBottom: 14 },
   topStat: { flex: 1, alignItems: 'center' },
-  topStatValue: { color: C.onClay, fontSize: 30, lineHeight: 34, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  topStatValue: { color: C.runInk, fontSize: 30, lineHeight: 34, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   topStatValueCompact: { fontSize: 25, lineHeight: 29 },
-  topStatLabel: { color: C.onClay, fontSize: 13, fontWeight: '600', marginTop: 2 },
+  topStatLabel: { color: C.runInk, fontSize: 13, fontWeight: '600', marginTop: 2 },
   heroWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  heroEyebrow: { color: C.onClay, fontSize: 16, fontWeight: '800', letterSpacing: 0.2, marginBottom: 2 },
-  giant: { color: C.onClay, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center', fontStyle: 'italic' },
-  heroLabel: { color: C.onClay2, fontSize: 22, fontWeight: '700', marginTop: 2 },
-  heroDetail: { color: C.onClay, fontSize: 15, fontWeight: '600', marginTop: 8, fontVariant: ['tabular-nums'] },
+  heroEyebrow: { color: C.runInk, fontSize: 16, fontWeight: '800', letterSpacing: 0.2, marginBottom: 2 },
+  giant: { color: C.runInk, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center', },
+  heroLabel: { color: C.runInk2, fontSize: 22, fontWeight: '700', marginTop: 2 },
+  heroDetail: { color: C.runInk, fontSize: 15, fontWeight: '600', marginTop: 8, fontVariant: ['tabular-nums'] },
   progressBlock: { marginTop: 6 },
-  clayTrack: { height: 5, borderRadius: 3, backgroundColor: C.clayTrack, overflow: 'hidden' },
-  clayFill: { height: 5, borderRadius: 3, backgroundColor: C.onClay },
-  progressText: { color: C.onClay, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  clayCoach: { color: C.onClay, fontSize: 15, lineHeight: 20, textAlign: 'center', marginTop: 14, marginBottom: 6 },
+  runTrack: { height: 5, borderRadius: 3, backgroundColor: C.runTrack, overflow: 'hidden' },
+  runFill: { height: 5, borderRadius: 3, backgroundColor: C.runInk },
+  progressText: { color: C.runInk, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  runCoach: { color: C.runInk, fontSize: 15, lineHeight: 20, textAlign: 'center', marginTop: 14, marginBottom: 6 },
   mapCard: { flex: 1, borderRadius: 22, overflow: 'hidden', marginBottom: 6 },
   ghostChip: { position: 'absolute', top: 12, right: 12, minHeight: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: C.bar, paddingHorizontal: 10, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   ghostText: { fontWeight: '800', fontSize: 12, color: C.ink, fontVariant: ['tabular-nums'] },
   mapStatsWrap: { position: 'absolute', left: 0, right: 0, bottom: 11, alignItems: 'center' },
   mapStats: { flexDirection: 'row', alignItems: 'center', gap: 13, height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.bar },
   mapStatText: { color: C.ink2, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  clayControls: { alignItems: 'center', paddingTop: 10 },
-  bigRound: { width: 96, height: 96, borderRadius: 48, backgroundColor: C.onClay, alignItems: 'center', justifyContent: 'center' },
+  runControls: { alignItems: 'center', paddingTop: 10 },
+  bigRound: { width: 96, height: 96, borderRadius: 48, backgroundColor: C.runInk, alignItems: 'center', justifyContent: 'center' },
   bigRoundCompact: { width: 84, height: 84, borderRadius: 42 },
   dots: { gap: 8, marginTop: 16, justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.clayTrack },
-  dotOn: { backgroundColor: C.onClay },
-  finishBtn: { height: 64, paddingHorizontal: 20, borderRadius: 32, backgroundColor: C.clayTrack, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
-  finishLabel: { color: C.onClay, fontSize: 15, fontWeight: '800' },
-  unlockBtn: { width: 220, height: 60, borderRadius: 30, backgroundColor: C.onClay, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
-  countText: { color: C.onClay, fontSize: 180, lineHeight: 190, fontWeight: '900', letterSpacing: -7, fontVariant: ['tabular-nums'], textAlign: 'center', fontStyle: 'italic' },
-  countLabel: { color: C.onClay2, fontSize: 22, fontWeight: '700', marginTop: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.runTrack },
+  dotOn: { backgroundColor: C.runInk },
+  finishBtn: { height: 64, paddingHorizontal: 20, borderRadius: 32, backgroundColor: C.runTrack, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  finishLabel: { color: C.runInk, fontSize: 15, fontWeight: '800' },
+  unlockBtn: { width: 220, height: 60, borderRadius: 30, backgroundColor: C.runInk, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  countText: { color: C.runInk, fontSize: 180, lineHeight: 190, fontWeight: '900', letterSpacing: -7, fontVariant: ['tabular-nums'], textAlign: 'center', },
+  countLabel: { color: C.runInk2, fontSize: 22, fontWeight: '700', marginTop: 6 },
   dialogWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.scrim, alignItems: 'center', justifyContent: 'center', padding: 24, zIndex: 50 },
   dialog: { backgroundColor: C.card, borderRadius: 28, padding: 22, width: '100%', maxWidth: 380, ...(C.shadowFloat as object) } as object,
   dialogBtn: { flex: 1, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
