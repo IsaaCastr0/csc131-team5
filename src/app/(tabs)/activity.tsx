@@ -12,7 +12,6 @@ import { makeStyles, useColors } from '@/ui/appearance';
 import { RouteTrace } from '@/ui/charts';
 import { Button, Card, CountUp, FadeUp, Press, Row, T } from '@/ui/kit';
 import { Swap, staggerAt } from '@/ui/joy';
-import { Lacey } from '@/ui/lacey';
 import { PopIn, Segmented } from '@/ui/moves';
 import { TabPage } from '@/ui/screen';
 import { num } from '@/ui/theme';
@@ -118,7 +117,9 @@ export default function Activity() {
       {inPeriod.length === 0 ? (
         <PopIn key={`empty:${periodKey}`}>
           <Card style={styles.empty}>
-            <Lacey mood="wink" size={88} active={focused} />
+            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
+              <Ionicons name="footsteps-outline" size={26} color={C.ink} />
+            </View>
             <T style={styles.emptyText}>{emptyLine(range)}</T>
             {offset === 0 && <Button label="Start a run" icon="play" onPress={() => router.push('/start')} style={{ alignSelf: 'stretch', marginTop: 14 }} />}
           </Card>

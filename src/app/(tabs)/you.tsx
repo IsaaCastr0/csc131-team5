@@ -13,7 +13,6 @@ import { ProgressDots, RouteTrace } from '@/ui/charts';
 import { useAppearance, useColors } from '@/ui/appearance';
 import { Button, Card, CountUp, FadeUp, Press, Row, T, tap } from '@/ui/kit';
 import { JoyIn, staggerAt } from '@/ui/joy';
-import { Lacey } from '@/ui/lacey';
 import { SPRING } from '@/ui/motion';
 import { PopIn, Segmented } from '@/ui/moves';
 import { GoalSheet, Paywall } from '@/ui/sheets';
@@ -58,7 +57,6 @@ export default function You() {
           <T style={{ color: C.grey, fontSize: 14, marginTop: 1 }}>{`Running since ${fmtMonthYear(p.joinedAt)}`}</T>
           <T style={{ color: C.ink2, fontSize: 14, marginTop: 2 }}>{`Goal: ${GOAL_INFO[p.goal].title.toLowerCase()}, ${p.runDays.length} ${p.runDays.length === 1 ? 'day' : 'days'} a week`}</T>
         </View>
-        <Lacey mood="wink" size={70} active={focused} style={{ marginRight: -6 }} />
       </View>
       <Hairline />
       <T style={{ color: C.grey, fontSize: 13, fontWeight: '700', paddingHorizontal: 18, paddingTop: 12 }}>All time</T>

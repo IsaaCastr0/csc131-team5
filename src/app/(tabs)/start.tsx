@@ -15,7 +15,6 @@ import { isWarmed } from '@/state/warmed';
 import { makeStyles, useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { Button, Chip, Eyebrow, FadeUp, IconName, Press, Row, StatusPill, T, tap } from '@/ui/kit';
-import { Lacey } from '@/ui/lacey';
 import { SPRING, STAGGER } from '@/ui/motion';
 import { Breathe, Bump, PopIn } from '@/ui/moves';
 import { RunMap } from '@/ui/runmap';
@@ -96,8 +95,7 @@ export default function Start() {
   const focused = useIsFocused();
   const reduced = useReducedMotion();
 
-  // START: Lacey hops, the circle squashes, then we go. One run per press, however fast the taps.
-  const [hop, setHop] = useState(0);
+  // START: the circle squashes and springs back, then we go. One run per press, however fast the taps.
   const going = useRef(false);
   const press = useSharedValue(1);
   const sx = useSharedValue(1);
@@ -107,7 +105,6 @@ export default function Start() {
     if (going.current) return;
     going.current = true;
     tap('medium');
-    setHop((h) => h + 1);
     const params: Record<string, string> = { go: '1' };
     if (mode === 'time') Object.assign(params, { goal: 'time', target: String(timeS) });
     if (mode === 'distance') Object.assign(params, { goal: 'distance', target: String(Math.round(distM)) });
@@ -193,8 +190,6 @@ export default function Start() {
           <View style={styles.controls}>
             <SpinButton icon="settings-sharp" label="Run settings" onPress={() => sheet.open(<RunSettingsSheet />)} />
             <View style={{ alignItems: 'center' }}>
-              {/* Lacey ties her laces on top of the button while you pick a goal: she is getting ready with you. */}
-              <Lacey mood="tie" size={88} hop={hop} active={focused && tab === 'start'} style={{ marginBottom: 6 }} />
               <Breathe on={focused}>
                 <Animated.View style={startStyle}>
                   <Pressable
@@ -669,7 +664,7 @@ const useStyles = makeStyles((C) => ({
   openSub: { color: C.ink2, fontSize: 16, marginTop: 6 },
   offRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginBottom: 16, padding: 14, borderRadius: R.tile, backgroundColor: C.card },
   controls: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 28 },
-  // side buttons line up with the START circle's middle, not with Lacey on top of it
+  // side buttons line up with the START circle's middle
   sideSlot: { marginBottom: (150 - 62) / 2 },
   startBtn: { width: 150, height: 150, borderRadius: 75, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   startLabel: { color: C.onInk, fontSize: 30, fontWeight: '900', letterSpacing: 0.5 },

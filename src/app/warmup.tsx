@@ -11,7 +11,6 @@ import { markWarmed } from '@/state/warmed';
 import { makeStyles, useColors } from '@/ui/appearance';
 import { useFrame } from '@/ui/frame';
 import { Button, Eyebrow, Press, Row, T, tap } from '@/ui/kit';
-import { Lacey } from '@/ui/lacey';
 import { SPRING } from '@/ui/motion';
 import { Bump, PopIn, Progress } from '@/ui/moves';
 
@@ -101,7 +100,6 @@ export default function Warmup() {
 
           <PopIn key={i} style={{ alignItems: 'center' }}>
             <Row style={[styles.countRow, compact && { marginTop: 12 }]}>
-              <Lacey mood={paused ? 'still' : 'wink'} size={compact ? 44 : 52} shadow={false} />
               <T style={styles.count}>{`${i + 1} of ${drills.length}`}</T>
             </Row>
             <T style={styles.drillName}>{drill.name}</T>

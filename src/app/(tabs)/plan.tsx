@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { planWeek, statusOf, type SessionStatus } from '@/core/coach';
 import { addDays, dayKey, daysBetween, fmtShortDate, MON_FIRST, WEEKDAY_SHORT } from '@/core/dates';
 import { GOAL_INFO } from '@/core/planner';
@@ -10,7 +10,6 @@ import type { Session, State, Step } from '@/core/types';
 import { useNow, useStore } from '@/state/store';
 import { useColors } from '@/ui/appearance';
 import { Button, Card, Eyebrow, FadeUp, Press, Row, T } from '@/ui/kit';
-import { Lacey } from '@/ui/lacey';
 import { SPRING, STAGGER } from '@/ui/motion';
 import { Bump, PopIn } from '@/ui/moves';
 import { TabPage } from '@/ui/screen';
@@ -36,7 +35,7 @@ export default function Plan() {
       <TabPage title="Plans">
         <Card style={{ padding: 22, borderRadius: R.cardLg }}>
           <PopIn delay={STAGGER} from={0.6} style={{ alignSelf: 'flex-start', marginBottom: 8 }}>
-            <NoPlanLacey />
+            <NoPlanBadge />
           </PopIn>
           <T style={{ fontSize: 28, fontWeight: '800', letterSpacing: -0.9 }}>No plan yet</T>
           <T style={{ color: C.grey, fontSize: 15, lineHeight: 21, marginTop: 6 }}>Pick a goal and your run days. Lace plans 6 weeks of runs around them.</T>
@@ -183,26 +182,28 @@ function useAfter(ms: number) {
   return on;
 }
 
-function NoPlanLacey() {
-  const focused = useIsFocused();
-  return <Lacey mood="tie" size={88} active={focused} />;
+function NoPlanBadge() {
+  const C = useColors();
+  return (
+    <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name="calendar-outline" size={26} color={C.ink} />
+    </View>
+  );
 }
 
 type WeekDone = { w: number; planned: number; done: number };
-const LS = 54; // Lacey's width on the journey
+const LS = 22; // the you-are-here marker on the journey
 
 /**
- * The plan as a little trail: one stop per week. Lacey walks from week 1 to this week
- * as the ink line fills behind her, then stands and winks. Past weeks are ink, the rest are quiet rings.
+ * The plan as a little trail: one stop per week. An ink marker slides from week 1 to this week
+ * as the line fills behind it, then breathes a soft halo. Past weeks are ink, the rest are quiet rings.
  */
 function Journey({ weeks, current, label }: { weeks: WeekDone[]; current: number; label: string }) {
   const C = useColors();
   const reduced = useReducedMotion();
-  const focused = useIsFocused();
   const [w, setW] = useState(0);
-  const [walking, setWalking] = useState(false);
   const n = weeks.length;
-  const lh = (LS * 246) / 270;
+  const lh = 0;
   const cx = (i: number) => ((i + 0.5) / n) * w;
   const x = useSharedValue(0);
   useEffect(() => {
@@ -214,16 +215,13 @@ function Journey({ weeks, current, label }: { weeks: WeekDone[]; current: number
     }
     x.value = cx(0) - LS / 2;
     x.value = withDelay(STAGGER * 3, withSpring(to, SPRING.soft));
-    setWalking(true);
-    const id = setTimeout(() => setWalking(false), STAGGER * 3 + 700);
-    return () => clearTimeout(id);
     // cx depends only on w and n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w, current, reduced, n, x]);
   const x0 = w ? cx(0) : 0;
   const lacey = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const fill = useAnimatedStyle(() => ({ width: Math.max(0, x.value + LS / 2 - x0) }));
-  const nodeTop = lh + 2;
+  const nodeTop = lh + 10;
   return (
     <View style={{ marginTop: 18 }} accessible accessibilityLabel={label} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       <View style={{ height: nodeTop + 18 }}>
@@ -253,8 +251,9 @@ function Journey({ weeks, current, label }: { weeks: WeekDone[]; current: number
                 </PopIn>
               );
             })}
-            <Animated.View style={[{ position: 'absolute', top: 0, left: 0 }, lacey]}>
-              <Lacey mood={walking ? 'walk' : 'wink'} speed={0.55} size={LS} active={focused} shadow={false} />
+            <Animated.View style={[{ position: 'absolute', top: nodeTop + 8 - LS / 2, left: 0, width: LS, height: LS }, lacey]}>
+              <Halo size={LS} />
+              <View style={{ width: LS, height: LS, borderRadius: LS / 2, backgroundColor: C.ink, borderWidth: 4, borderColor: C.card }} />
             </Animated.View>
           </>
         )}
@@ -266,6 +265,20 @@ function Journey({ weeks, current, label }: { weeks: WeekDone[]; current: number
       </View>
     </View>
   );
+}
+
+/** A soft ring that grows and fades behind the marker, on a slow loop. */
+function Halo({ size }: { size: number }) {
+  const C = useColors();
+  const reduced = useReducedMotion();
+  const k = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) return;
+    k.value = withRepeat(withTiming(1, { duration: 1600 }), -1);
+    return () => cancelAnimation(k);
+  }, [k, reduced]);
+  const st = useAnimatedStyle(() => ({ opacity: 0.28 * (1 - k.value), transform: [{ scale: 1 + 1.1 * k.value }] }));
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size, borderRadius: size / 2, backgroundColor: C.ink }, st]} />;
 }
 
 function FooterLink({ label, onPress }: { label: string; onPress: () => void }) {

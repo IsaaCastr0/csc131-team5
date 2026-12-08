@@ -6,11 +6,14 @@ import { StoreProvider, useStore } from '@/state/store';
 import { Shell } from '@/ui/frame';
 import { SheetHost } from '@/ui/sheet';
 import { AppearanceProvider, useColors } from '@/ui/appearance';
+import { Launch } from '@/ui/launch';
 
 function Gate() {
-  const { ready } = useStore();
+  const { ready, state } = useStore();
   const C = useColors();
-  if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  // Lacey opens the app for people who already have a plan; new people meet her in the onboarding.
+  const launch = <Launch ready={ready} play={!!state.profile && !state.active} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }}>{launch}</View>;
   return (
     <SheetHost>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
@@ -20,6 +23,7 @@ function Gate() {
         <Stack.Screen name="run/live" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'slide_from_bottom', contentStyle: { backgroundColor: C.bg } }} />
         <Stack.Screen name="run/[id]" options={{ animation: 'slide_from_right' }} />
       </Stack>
+      {launch}
     </SheetHost>
   );
 }

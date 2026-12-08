@@ -13,8 +13,7 @@ import { RouteTrace } from '@/ui/charts';
 import { useFrame } from '@/ui/frame';
 import { Button, CountUp, Eyebrow, FadeUp, Press, Row, T, tap } from '@/ui/kit';
 import { GrowBar, JoyIn, staggerAt } from '@/ui/joy';
-import { Lacey } from '@/ui/lacey';
-import { PopIn } from '@/ui/moves';
+import { Bump, PopIn } from '@/ui/moves';
 import { useSheet } from '@/ui/sheet';
 import { Paywall } from '@/ui/sheets';
 
@@ -30,7 +29,7 @@ export default function RunSummary() {
   const focused = useIsFocused();
   const run = state.runs.find((r) => r.id === id);
   const isFresh = !!fresh;
-  // A finished run is a moment: Lacey hops once and the phone gives a success tap as she lands.
+  // A finished run is a moment: the check bounces once and the phone gives a success tap.
   const [hop, setHop] = useState(0);
   useEffect(() => {
     if (!isFresh || !run) return;
@@ -85,12 +84,14 @@ export default function RunSummary() {
               </T>
             </View>
             {isFresh ? (
-              <PopIn delay={120} from={0.6}>
-                <Lacey mood="wink" size={86} hop={hop} active={focused} />
+              <PopIn delay={120} from={0.4}>
+                <Bump trigger={hop} amount={0.2}>
+                  <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="checkmark" size={34} color={C.onInk} />
+                  </View>
+                </Bump>
               </PopIn>
-            ) : (
-              <Lacey mood="wink" size={70} active={focused} />
-            )}
+            ) : null}
           </Row>
 
           <Enter on={isFresh} delay={90}>

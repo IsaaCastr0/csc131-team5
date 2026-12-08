@@ -20,7 +20,6 @@ import { makeStyles, useColors } from '@/ui/appearance';
 import { LiveMap } from '@/ui/livemap';
 import { useFrame } from '@/ui/frame';
 import { Press, Row, T, tap } from '@/ui/kit';
-import { Lacey } from '@/ui/lacey';
 import { SPRING } from '@/ui/motion';
 import { Breathe, Bump, Dots, PopIn, Trail } from '@/ui/moves';
 import { goalFromParams, goalFromTitle, goalProgress, goalShort, goalSpoken, goalTitle, type RunGoal } from '@/ui/rungoal';
@@ -236,7 +235,7 @@ export default function LiveRun() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Lacey hops once for each joy moment: the goal, or a finished step of a guided run.
+  // The progress dot bounces once for each joy moment: the goal, or a finished step of a guided run.
   const [hop, setHop] = useState(0);
   const stepMark = state.active ? state.active.stepIndex + (L?.stepsDone ? 1 : 0) : -1;
   const lastStep = useRef(stepMark);
@@ -330,9 +329,6 @@ export default function LiveRun() {
           </View>
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.readyScroll} showsVerticalScrollIndicator={false}>
-            <PopIn style={{ alignSelf: 'flex-start', marginBottom: 12, marginLeft: -6 }}>
-              <Lacey mood="tie" size={92} active={count === null} />
-            </PopIn>
             <T style={styles.eyebrow}>{session ? 'Today’s session' : workout ? `${workout.level} workout` : paramGoal ? 'Goal run' : 'Free run'}</T>
             <T style={styles.readyTitle}>{title}</T>
             {session ? <T style={styles.readyMeta}>{`${session.estMinutes} min target`}</T> : null}
@@ -749,7 +745,6 @@ function Countdown({ n }: { n: number }) {
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: C.runBg, alignItems: 'center', justifyContent: 'center', zIndex: 30 }]}>
       <StatusBar style={C.statusBar} />
-      <Lacey mood={go ? 'walk' : 'tie'} speed={0.62} size={118} hop={go ? 1 : 0} />
       <Animated.View style={animated}>
         <T style={[styles.countText, go && styles.countGo]} accessibilityLiveRegion="assertive">{go ? 'Go' : n}</T>
       </Animated.View>

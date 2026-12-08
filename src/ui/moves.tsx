@@ -3,7 +3,6 @@ import { LayoutChangeEvent, Pressable, StyleProp, View, ViewStyle } from 'react-
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { makeStyles, useColors } from './appearance';
 import { T, tap } from './kit';
-import { Lacey } from './lacey';
 import { SPRING } from './motion';
 
 /** Pops in from 94% with a little overshoot. Use for cards, chips and marks that arrive together (stagger the delay). */
@@ -137,16 +136,20 @@ function Dot({ on, onPress, color, idle, i }: { on: boolean; onPress?: () => voi
 }
 
 /**
- * Lacey on a trail: the bar fills to `value` and she walks along it to the front edge.
- * With no value she walks in place over a moving dashed ground (open runs).
+ * The run's progress line: the bar fills to `value` and an ink dot rides its front edge,
+ * with a soft halo while you move. Each change of `hop` gives the dot one happy bounce (goal, finished step).
+ * With no value (open runs) dashes slide under a still dot, so the screen still feels like movement.
  */
-export function Trail({ value, walking, hop = 0, size = 64, track, fill }: { value?: number; walking: boolean; hop?: number; size?: number; track?: string; fill?: string }) {
+export function Trail({ value, walking, hop = 0, size = 18, track, fill }: { value?: number; walking: boolean; hop?: number; size?: number; track?: string; fill?: string }) {
   const C = useColors();
   const reduced = useReducedMotion();
   const [w, setW] = useState(0);
   const v = useSharedValue(0);
   const dash = useSharedValue(0);
+  const halo = useSharedValue(0);
+  const bump = useSharedValue(1);
   const has = value !== undefined;
+  const dot = Math.max(14, Math.min(22, size));
   useEffect(() => {
     const to = Math.max(0, Math.min(1, value ?? 0));
     v.value = reduced ? to : withSpring(to, SPRING.soft);
@@ -160,20 +163,32 @@ export function Trail({ value, walking, hop = 0, size = 64, track, fill }: { val
     dash.value = withRepeat(withTiming(-24, { duration: 420 }), -1);
     return () => cancelAnimation(dash);
   }, [has, reduced, walking, dash]);
+  useEffect(() => {
+    if (reduced || !walking) {
+      cancelAnimation(halo);
+      halo.value = withTiming(0, { duration: 200 });
+      return;
+    }
+    halo.value = 0;
+    halo.value = withRepeat(withTiming(1, { duration: 1400 }), -1);
+    return () => cancelAnimation(halo);
+  }, [reduced, walking, halo]);
+  useEffect(() => {
+    if (!hop || reduced) return;
+    bump.value = withSequence(withTiming(1.6, { duration: 120 }), withSpring(1, SPRING.joy));
+  }, [hop, reduced, bump]);
   const fillSt = useAnimatedStyle(() => ({ width: v.value * w }));
-  const lacey = useAnimatedStyle(() => ({ transform: [{ translateX: has ? Math.max(-size * 0.2, Math.min(w - size * 0.8, v.value * w - size / 2)) : (w - size) / 2 }] }));
+  const dotSt = useAnimatedStyle(() => ({ transform: [{ translateX: (has ? Math.max(0, Math.min(w, v.value * w)) : w / 2) - dot / 2 }, { scale: bump.value }] }));
+  const haloSt = useAnimatedStyle(() => ({ opacity: 0.3 * (1 - halo.value), transform: [{ scale: 1 + 1.4 * halo.value }] }));
   const dashSt = useAnimatedStyle(() => ({ transform: [{ translateX: dash.value }] }));
-  const h = (size * 246) / 270;
+  const ink = fill ?? C.ink;
   return (
-    <View style={{ height: h + 8 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View style={{ height: dot + 20, justifyContent: 'center' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <>
-          <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, lacey]}>
-            <Lacey mood={walking ? 'walk' : 'wink'} speed={0.62} size={size} hop={hop} shadow={false} />
-          </Animated.View>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: has ? track ?? C.fill : 'transparent' }}>
+          <View style={{ height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: has ? track ?? C.fill : 'transparent' }}>
             {has ? (
-              <Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: fill ?? C.ink }, fillSt]} />
+              <Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: ink }, fillSt]} />
             ) : (
               <Animated.View style={[{ flexDirection: 'row', gap: 12, width: w + 48 }, dashSt]}>
                 {Array.from({ length: Math.ceil((w + 48) / 24) }, (_, i) => (
@@ -182,6 +197,10 @@ export function Trail({ value, walking, hop = 0, size = 64, track, fill }: { val
               </Animated.View>
             )}
           </View>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, width: dot, height: dot }, dotSt]}>
+            <Animated.View style={[{ position: 'absolute', width: dot, height: dot, borderRadius: dot / 2, backgroundColor: ink }, haloSt]} />
+            <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: ink, borderWidth: 3, borderColor: C.runBg }} />
+          </Animated.View>
         </>
       )}
     </View>

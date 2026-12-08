@@ -13,7 +13,6 @@ import { useNow, useStore } from '@/state/store';
 import { makeStyles, useColors } from '@/ui/appearance';
 import { RouteTrace } from '@/ui/charts';
 import { Button, Card, Chip, CountUp, Eyebrow, FadeUp, IconName, Press, Row, StatusPill, T, tap } from '@/ui/kit';
-import { Lacey, Mood } from '@/ui/lacey';
 import { STAGGER } from '@/ui/motion';
 import { Bump, PopIn } from '@/ui/moves';
 import { TabPage } from '@/ui/screen';
@@ -69,7 +68,7 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
             <StatusPill label="Done" />
           </PopIn>
         </Row>
-        <HeroHead title={s.title} why="Nice work. That is today’s run done." mood="wink" hop />
+        <HeroHead title={s.title} why="Nice work. That is today’s run done." hop />
         {run ? (
           <>
             <Stats
@@ -96,7 +95,7 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
           {t.carried ? <StatusPill label="Moved here" tone="today" icon="arrow-redo" /> : weekPill}
         </Row>
         <Press onPress={() => sheet.open(<SessionSheet session={s} state={state} now={now} />)} scale={0.98} accessibilityLabel={`${s.title}. Session details`}>
-          <HeroHead title={s.title} why={t.why} mood="wink" chevron />
+          <HeroHead title={s.title} why={t.why} chevron />
         </Press>
         <SessionChips session={s} state={state} now={now} u={u} />
         <StartButton style={{ marginTop: 20 }} icon="play" label="Start today’s run" onPress={() => router.push({ pathname: '/run/live', params: { sessionId: s.id } })} />
@@ -112,7 +111,7 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
           <Eyebrow>Today</Eyebrow>
           {weekPill}
         </Row>
-        <HeroHead title="Rest day" why="Rest is when the training sinks in. An easy walk is fine." mood="wink" />
+        <HeroHead title="Rest day" why="Rest is when the training sinks in. An easy walk is fine." />
         {next ? <NextUp session={next} now={now} /> : null}
         <Button style={{ marginTop: 18 }} kind="secondary" label="Run anyway" onPress={() => router.push('/start')} />
       </Card>
@@ -127,7 +126,7 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
           <Eyebrow>Today</Eyebrow>
           <StatusPill label="Plan complete" icon="trophy" />
         </Row>
-        <HeroHead title="You finished it." why={`All ${state.plan?.weeks ?? 6} weeks of your ${goal ? goal.title.toLowerCase() : ''} plan are behind you. Pick what comes next.`} mood="wink" hop />
+        <HeroHead title="You finished it." why={`All ${state.plan?.weeks ?? 6} weeks of your ${goal ? goal.title.toLowerCase() : ''} plan are behind you. Pick what comes next.`} hop />
         <StartButton style={{ marginTop: 20 }} label="Start a new plan" onPress={() => sheet.open(<GoalSheet state={state} />)} />
         <Button style={{ marginTop: 8 }} kind="ghost" label="Start a free run" onPress={() => router.push('/start')} />
       </Card>
@@ -140,7 +139,7 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
         <Eyebrow>Today</Eyebrow>
         <StatusPill label="No plan yet" tone="grey" icon="calendar" />
       </Row>
-      <HeroHead title="Build a plan" why="Pick a goal and your run days. Lace plans the next 6 weeks for you." mood="tie" />
+      <HeroHead title="Build a plan" why="Pick a goal and your run days. Lace plans the next 6 weeks for you." />
       <StartButton style={{ marginTop: 20 }} label="Build my plan" onPress={() => sheet.open(<GoalSheet state={state} />)} />
       <Button style={{ marginTop: 8 }} kind="ghost" label="Start a free run" onPress={() => router.push('/start')} />
     </Card>
@@ -382,12 +381,11 @@ function useLanded(ms: number) {
   return on;
 }
 
-/** The big card title with Lacey beside it. She winks, ties her lace, or hops once when there is something to celebrate. */
-function HeroHead({ title, why, mood, hop, chevron }: { title: string; why: string; mood: Mood; hop?: boolean; chevron?: boolean }) {
+/** The big card title. When there is something to celebrate, an ink check pops in beside it with one bounce. */
+function HeroHead({ title, why, hop, chevron }: { title: string; why: string; hop?: boolean; chevron?: boolean }) {
   const C = useColors();
   const styles = useStyles();
-  const focused = useIsFocused();
-  const hopAt = useLanded(STAGGER * 6 + 200);
+  const landed = useLanded(STAGGER * 6 + 200);
   return (
     <Row style={{ alignItems: 'flex-end', gap: 8 }}>
       <View style={{ flex: 1 }}>
@@ -399,9 +397,15 @@ function HeroHead({ title, why, mood, hop, chevron }: { title: string; why: stri
           {why}
         </T>
       </View>
-      <PopIn delay={STAGGER * 2} from={0.6} style={{ marginBottom: 2 }}>
-        <Lacey mood={mood} size={72} active={focused} hop={hop ? hopAt : 0} />
-      </PopIn>
+      {hop ? (
+        <PopIn delay={STAGGER * 4} from={0.4} style={{ marginBottom: 6 }}>
+          <Bump trigger={landed} amount={0.18}>
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="checkmark" size={30} color={C.onInk} />
+            </View>
+          </Bump>
+        </PopIn>
+      ) : null}
     </Row>
   );
 }
