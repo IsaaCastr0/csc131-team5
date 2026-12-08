@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { ReactNode, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { FEEL_LABELS, paceFor } from '@/core/coach';
 import { fmtDate, fmtTimeOfDay } from '@/core/dates';
 import { fmtDelta, fmtDist, fmtDuration, fmtPace, fmtPaceRange, unitMeters } from '@/core/format';
@@ -11,7 +11,10 @@ import { useStore } from '@/state/store';
 import { useColors } from '@/ui/appearance';
 import { RouteTrace } from '@/ui/charts';
 import { useFrame } from '@/ui/frame';
-import { Button, Eyebrow, Press, Row, T, tap } from '@/ui/kit';
+import { Button, CountUp, Eyebrow, FadeUp, Press, Row, T, tap } from '@/ui/kit';
+import { GrowBar, JoyIn, staggerAt } from '@/ui/joy';
+import { Lacey } from '@/ui/lacey';
+import { PopIn } from '@/ui/moves';
 import { useSheet } from '@/ui/sheet';
 import { Paywall } from '@/ui/sheets';
 
@@ -24,7 +27,20 @@ export default function RunSummary() {
   const sheet = useSheet();
   const C = useColors();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const focused = useIsFocused();
   const run = state.runs.find((r) => r.id === id);
+  const isFresh = !!fresh;
+  // A finished run is a moment: Lacey hops once and the phone gives a success tap as she lands.
+  const [hop, setHop] = useState(0);
+  useEffect(() => {
+    if (!isFresh || !run) return;
+    const t = setTimeout(() => {
+      setHop(1);
+      tap('success');
+    }, 380);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFresh, !!run]);
   const u = state.profile?.units ?? 'mi';
   const pro = state.profile?.pro ?? false;
 
@@ -37,7 +53,6 @@ export default function RunSummary() {
     );
   }
 
-  const isFresh = !!fresh;
   const note = state.notes.find((n) => n.runId === run.id);
   const route = state.routes.find((r) => r.id === run.routeId);
   const sp = splits(run.cum, unitMeters(u));
@@ -45,10 +60,8 @@ export default function RunSummary() {
   const close = () => (isFresh ? router.replace('/') : router.canGoBack() ? router.back() : router.replace('/'));
   const top = frame.insets.top + (frame.mode === 'web' ? 24 : 8);
   const roundBtn = { width: 38, height: 38, borderRadius: 19, backgroundColor: C.fill, alignItems: 'center' as const, justifyContent: 'center' as const };
-  const distanceTime = `${fmtDist(run.distanceM, u)} ${u} · ${fmtDuration(run.movingS)}`;
-  const paceLine = `${fmtPace(avg, u)}/${u}`;
-  const headline = `${distanceTime} · ${paceLine}`;
-  const wrapPace = Platform.OS === 'web' && headline.length > 26;
+  const paceLine = `${fmtPace(avg, u)} /${u}`;
+  const bigStyle = { fontSize: 56, lineHeight: 60, fontWeight: '800' as const, letterSpacing: -2.2, fontVariant: ['tabular-nums' as const] };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -63,28 +76,46 @@ export default function RunSummary() {
             </Press>
           </Row>
 
-          <Eyebrow>{isFresh ? 'Run complete' : 'Run'}</Eyebrow>
-          <T style={{ fontSize: 32, fontWeight: '800', letterSpacing: -1.2, marginTop: 7 }}>{isFresh ? 'Nice work.' : run.title}</T>
-          <T style={{ color: C.grey, marginTop: 4 }}>
-            {`${fmtDate(run.startedAt)} · ${fmtTimeOfDay(run.startedAt)}${isFresh ? ` · ${run.title}` : ''}`}
-          </T>
+          <Row style={{ alignItems: 'flex-end', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Eyebrow>{isFresh ? 'Run complete' : 'Run'}</Eyebrow>
+              <T style={{ fontSize: 32, fontWeight: '800', letterSpacing: -1.2, marginTop: 7 }}>{isFresh ? 'Nice work.' : run.title}</T>
+              <T style={{ color: C.grey, marginTop: 4 }}>
+                {`${fmtDate(run.startedAt)} · ${fmtTimeOfDay(run.startedAt)}${isFresh ? ` · ${run.title}` : ''}`}
+              </T>
+            </View>
+            {isFresh ? (
+              <PopIn delay={120} from={0.6}>
+                <Lacey mood="wink" size={86} hop={hop} active={focused} />
+              </PopIn>
+            ) : (
+              <Lacey mood="wink" size={70} active={focused} />
+            )}
+          </Row>
 
-          <View style={{ marginTop: 22, borderRadius: 22, overflow: 'hidden', backgroundColor: C.mapBg }}>
-            <RouteTrace track={run.track} height={frame.mode === 'web' ? 260 : 232} surface />
-          </View>
+          <Enter on={isFresh} delay={90}>
+            <View style={{ marginTop: 22, borderRadius: 22, overflow: 'hidden', backgroundColor: C.mapBg }}>
+              <RouteTrace track={run.track} height={frame.mode === 'web' ? 260 : 232} surface />
+            </View>
+          </Enter>
 
-          <T
-            numberOfLines={Platform.OS === 'web' ? undefined : 1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.72}
-            style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.7, marginTop: 19, fontVariant: ['tabular-nums'] }}>
-            {wrapPace ? `${distanceTime}\n${paceLine}` : headline}
-          </T>
+          <Enter on={isFresh} delay={160}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 18 }} accessible accessibilityLabel={`${fmtDist(run.distanceM, u)} ${u === 'mi' ? 'miles' : 'kilometers'}`}>
+              {isFresh ? <CountUp value={run.distanceM} format={(m) => fmtDist(m, u)} duration={900} delay={260} style={bigStyle} /> : <T style={bigStyle}>{fmtDist(run.distanceM, u)}</T>}
+              <T style={{ color: C.grey, fontSize: 20, fontWeight: '700' }}>{u === 'mi' ? 'miles' : 'km'}</T>
+            </View>
+            <Row style={{ gap: 18, marginTop: 4 }}>
+              <T style={{ fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{fmtDuration(run.movingS)}</T>
+              <T style={{ fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{paceLine}</T>
+            </Row>
+          </Enter>
 
           {sp.length > 0 && (
-            <Section title="Splits" detail={`per ${u === 'mi' ? 'mile' : 'kilometer'}`} first>
-              <SplitBars sp={sp} u={u} />
-            </Section>
+            <Enter on={isFresh} delay={230}>
+              <Section title="Splits" detail={`per ${u === 'mi' ? 'mile' : 'kilometer'}`} first>
+                <SplitBars sp={sp} u={u} animate={isFresh} />
+              </Section>
+            </Enter>
           )}
 
           {!run.feel ? (
@@ -111,6 +142,7 @@ export default function RunSummary() {
               </Row>
             </View>
           ) : (
+            <Enter on={isFresh} pop>
             <View style={{ marginTop: 26, paddingTop: 20, borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.line }}>
               <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <View>
@@ -121,6 +153,7 @@ export default function RunSummary() {
               </Row>
               <T style={{ color: C.grey, fontSize: 14.5, lineHeight: 21, marginTop: 7 }}>{note?.text ?? 'Logged. Your plan is up to date.'}</T>
             </View>
+            </Enter>
           )}
 
           <Section title="Route">
@@ -156,7 +189,8 @@ export default function RunSummary() {
                   const target = r.pace && r.pace !== 'walk' ? paceFor(state, r.pace, run.startedAt) : undefined;
                   const ok = target ? pace <= target[1] * 1.02 : true;
                   return (
-                    <View key={i} style={{ borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderColor: C.line }}>
+                    <Enter key={i} on={isFresh} delay={staggerAt(i) + 300}>
+                    <View style={{ borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderColor: C.line }}>
                       <Row style={{ paddingVertical: 11, gap: 10 }}>
                         <T style={{ color: C.grey, width: 18, fontSize: 13, fontVariant: ['tabular-nums'] }}>{i + 1}</T>
                         <View style={{ flex: 1 }}>
@@ -170,6 +204,7 @@ export default function RunSummary() {
                         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: ok ? C.good : C.grey2 }} />
                       </Row>
                     </View>
+                    </Enter>
                   );
                 })}
               </View>
@@ -179,12 +214,21 @@ export default function RunSummary() {
           {run.bests.length > 0 && (
             <Section title="New bests">
               <View style={{ gap: 9 }}>
-                {run.bests.map((b) => (
-                  <Row key={b} style={{ gap: 9 }}>
-                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.accent }} />
-                    <T style={{ color: C.ink2, fontWeight: '600' }}>{BEST_LABEL[b]}</T>
-                  </Row>
-                ))}
+                {run.bests.map((b, i) =>
+                  isFresh ? (
+                    <JoyIn key={b} delay={700 + i * 120} style={{ alignSelf: 'flex-start' }}>
+                      <Row style={{ gap: 8, backgroundColor: C.ink, borderRadius: 999, paddingHorizontal: 12, height: 32 }}>
+                        <Ionicons name="star" size={13} color={C.onInk} />
+                        <T style={{ color: C.onInk, fontWeight: '700' }}>{BEST_LABEL[b]}</T>
+                      </Row>
+                    </JoyIn>
+                  ) : (
+                    <Row key={b} style={{ gap: 9 }}>
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.accent }} />
+                      <T style={{ color: C.ink2, fontWeight: '600' }}>{BEST_LABEL[b]}</T>
+                    </Row>
+                  ),
+                )}
               </View>
             </Section>
           )}
@@ -229,6 +273,12 @@ export default function RunSummary() {
   );
 }
 
+/** Fresh runs build in, piece by piece; old runs just show. */
+function Enter({ on, delay = 0, pop, children }: { on: boolean; delay?: number; pop?: boolean; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return pop ? <PopIn delay={delay}>{children}</PopIn> : <FadeUp delay={delay}>{children}</FadeUp>;
+}
+
 function Section({ title, detail, first, children }: { title: string; detail?: string; first?: boolean; children: ReactNode }) {
   const C = useColors();
   return (
@@ -242,7 +292,7 @@ function Section({ title, detail, first, children }: { title: string; detail?: s
   );
 }
 
-function SplitBars({ sp, u }: { sp: ReturnType<typeof splits>; u: Units }) {
+function SplitBars({ sp, u, animate }: { sp: ReturnType<typeof splits>; u: Units; animate?: boolean }) {
   const C = useColors();
   const paces = sp.map((s) => s.movingS / (s.distanceM / 1000));
   const unit = unitMeters(u);
@@ -264,13 +314,13 @@ function SplitBars({ sp, u }: { sp: ReturnType<typeof splits>; u: Units }) {
         return (
           <View key={i} accessibilityLabel={`Split ${label}, ${fmtPace(pace, u)} per ${u === 'mi' ? 'mile' : 'kilometer'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 18 }}>
             <T style={{ color: C.grey, width: 32, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{label}</T>
-            <View style={{ flex: 1, height: 12, justifyContent: 'center' }}>
-              {showBar ? (
-                <View style={{ width: `${ratio * 100}%`, height: 4, borderRadius: 2, backgroundColor: isFastest ? C.accent : C.quiet }} />
-              ) : (
+            {showBar ? (
+              <GrowBar width={ratio} delay={staggerAt(i, 45, 10) + 420} color={isFastest ? C.accent : C.quiet} animate={animate} />
+            ) : (
+              <View style={{ flex: 1, height: 12, justifyContent: 'center' }}>
                 <View style={{ width: Math.max(18, 120 * (s.distanceM / unit)), height: 3, borderRadius: 2, backgroundColor: C.quiet }} />
-              )}
-            </View>
+              </View>
+            )}
             <T style={{ color: isFastest ? C.accentInk : fullSplit ? C.ink2 : C.grey, fontWeight: isFastest ? '700' : '500', width: 46, textAlign: 'right', fontSize: 13.5, fontVariant: ['tabular-nums'] }}>{fmtPace(pace, u)}</T>
           </View>
         );

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { rng } from '@/core/demo';
 import { useColors } from './appearance';
@@ -35,20 +36,43 @@ export function QuietMap({ style, dot, dotOffset = 0 }: { style?: StyleProp<View
     const river = `M${-20},${(h * 0.72).toFixed(1)} C${(w * 0.35).toFixed(1)},${(h * 0.6).toFixed(1)} ${(w * 0.6).toFixed(1)},${(h * 0.86).toFixed(1)} ${w + 20},${(h * 0.7).toFixed(1)}`;
     return { minor: minor.join(' '), major: major.join(' '), river };
   }, [w, h]);
+  // The streets fade in once drawn, so the map settles in instead of blinking on.
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    if (d) shown.value = withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) });
+  }, [d, shown]);
+  const streets = useAnimatedStyle(() => ({ opacity: shown.value }));
   return (
     <View style={[{ backgroundColor: C.mapBg, overflow: 'hidden' }, style]} pointerEvents="none" onLayout={(e) => setBox({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })}>
       {d && (
-        <Svg width={w} height={h}>
-          <Path d={d.river} stroke={C.mapWater} strokeWidth={22} fill="none" strokeLinecap="round" />
-          <Path d={d.minor} stroke={C.mapStreet} strokeOpacity={0.8} strokeWidth={1.4} fill="none" />
-          <Path d={d.major} stroke={C.mapStreet} strokeWidth={4} fill="none" />
-        </Svg>
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, streets]}>
+          <Svg width={w} height={h}>
+            <Path d={d.river} stroke={C.mapWater} strokeWidth={22} fill="none" strokeLinecap="round" />
+            <Path d={d.minor} stroke={C.mapStreet} strokeOpacity={0.8} strokeWidth={1.4} fill="none" />
+            <Path d={d.major} stroke={C.mapStreet} strokeWidth={4} fill="none" />
+          </Svg>
+        </Animated.View>
       )}
-      {dot && w > 0 && (
-        <View style={{ position: 'absolute', left: w / 2 - 22, top: h / 2 + dotOffset - 22, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(10,132,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: C.today, borderWidth: 3, borderColor: '#FFFFFF' }} />
-        </View>
-      )}
+      {dot && w > 0 && <HereDot left={w / 2} top={h / 2 + dotOffset} />}
+    </View>
+  );
+}
+
+/** You are here: an ink dot with a soft ring that breathes out, like a slow pulse. */
+function HereDot({ left, top }: { left: number; top: number }) {
+  const C = useColors();
+  const reduced = useReducedMotion();
+  const k = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) return;
+    k.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.cubic) }), -1);
+    return () => cancelAnimation(k);
+  }, [k, reduced]);
+  const ring = useAnimatedStyle(() => ({ opacity: reduced ? 0.12 : 0.28 * (1 - k.value), transform: [{ scale: reduced ? 1 : 1 + 1.4 * k.value }] }));
+  return (
+    <View style={{ position: 'absolute', left: left - 22, top: top - 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={[{ position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: C.ink }, ring]} />
+      <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: C.ink, borderWidth: 3, borderColor: C.card }} />
     </View>
   );
 }

@@ -27,6 +27,7 @@ export function Lacey({ mood = 'wink', size = 96, speed = 1, hop = 0, style, sha
   const clock = useSharedValue(0);
   const cfg = useMemo<Cfg>(() => ({ ...DEFAULT_CFG, T: speed, walkOnly: mood === 'walk' ? 1 : 0 }), [mood, speed]);
   const still = reduced || mood === 'still';
+  const calm = useMemo<Cfg>(() => ({ ...DEFAULT_CFG }), []);
 
   const cb = useFrameCallback((fi) => {
     clock.value += Math.min(fi.timeSincePreviousFrame ?? 16, 64) / 1000;
@@ -50,9 +51,10 @@ export function Lacey({ mood = 'wink', size = 96, speed = 1, hop = 0, style, sha
         t = k < TL.w0 - TL.ti0 ? TL.ti0 + k : k < TL.w0 - TL.ti0 + 0.76 ? STAND + (k - (TL.w0 - TL.ti0)) : STAND;
       }
     }
-    return frame(0, t, cfg);
+    // Still (or Reduce Motion): the standing pose, never a frozen mid-step.
+    return frame(0, t, still ? calm : cfg);
   });
-  const first = useMemo(() => frame(0, STAND, cfg), [cfg]);
+  const first = useMemo(() => frame(0, STAND, still ? calm : cfg), [cfg, calm, still]);
 
   // A hop: up, squash on landing, settle. Springs, so a second hop mid-air just carries on.
   const y = useSharedValue(0);

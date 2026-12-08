@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { paceFor, planWeek, today } from '@/core/coach';
 import { dayKey, daysBetween, fmtDate, fmtTimeOfDay, MON_FIRST, WEEKDAY_LETTER, WEEKDAY_LONG, weekday } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtPace } from '@/core/format';
@@ -10,7 +12,10 @@ import { DayMark, thisWeek, weekRangeLabel } from '@/core/week';
 import { useNow, useStore } from '@/state/store';
 import { makeStyles, useColors } from '@/ui/appearance';
 import { RouteTrace } from '@/ui/charts';
-import { Button, Card, Chip, Eyebrow, FadeUp, Press, Row, StatusPill, T } from '@/ui/kit';
+import { Button, Card, Chip, CountUp, Eyebrow, FadeUp, IconName, Press, Row, StatusPill, T, tap } from '@/ui/kit';
+import { Lacey, Mood } from '@/ui/lacey';
+import { STAGGER } from '@/ui/motion';
+import { Bump, PopIn } from '@/ui/moves';
 import { TabPage } from '@/ui/screen';
 import { useSheet } from '@/ui/sheet';
 import { GoalSheet, SessionSheet, stepsSummary } from '@/ui/sheets';
@@ -34,11 +39,11 @@ export default function Home() {
       <FadeUp delay={0}>
         <TodayCard state={state} now={now} u={u} />
       </FadeUp>
-      <FadeUp delay={80}>
+      <FadeUp delay={STAGGER * 2}>
         <WeekCard state={state} now={now} u={u} />
       </FadeUp>
       {latest ? (
-        <FadeUp delay={160}>
+        <FadeUp delay={STAGGER * 4}>
           <LatestRun run={latest} u={u} title={shown ? 'Previous run' : 'Latest run'} />
         </FadeUp>
       ) : null}
@@ -47,7 +52,6 @@ export default function Home() {
 }
 
 function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
-  const C = useColors();
   const styles = useStyles();
   const sheet = useSheet();
   const t = today(state, now);
@@ -61,17 +65,18 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
       <Card style={styles.hero}>
         <Row style={styles.between}>
           <Eyebrow>Today</Eyebrow>
-          <StatusPill label="Done" />
+          <PopIn delay={STAGGER * 3} from={0.6}>
+            <StatusPill label="Done" />
+          </PopIn>
         </Row>
-        <T style={styles.title}>{s.title}</T>
-        <T style={styles.why}>Nice work. That is today’s run done.</T>
+        <HeroHead title={s.title} why="Nice work. That is today’s run done." mood="wink" hop />
         {run ? (
           <>
             <Stats
               items={[
-                { value: fmtDist(run.distanceM, u), label: u === 'mi' ? 'Miles' : 'Kilometers' },
+                { value: fmtDist(run.distanceM, u), label: u === 'mi' ? 'Miles' : 'Kilometers', n: run.distanceM / unitM(u), format: (v) => v.toFixed(2) },
                 { value: fmtPace(run.movingS / (run.distanceM / 1000), u), label: `Pace per ${u}` },
-                { value: fmtDuration(run.movingS), label: 'Time' },
+                { value: fmtDuration(run.movingS), label: 'Time', n: run.movingS, format: fmtDuration },
               ]}
               style={{ marginTop: 18 }}
             />
@@ -91,16 +96,10 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
           {t.carried ? <StatusPill label="Moved here" tone="today" icon="arrow-redo" /> : weekPill}
         </Row>
         <Press onPress={() => sheet.open(<SessionSheet session={s} state={state} now={now} />)} scale={0.98} accessibilityLabel={`${s.title}. Session details`}>
-          <Row style={{ gap: 4 }}>
-            <T style={styles.title}>{s.title}</T>
-            <Ionicons name="chevron-forward" size={20} color={C.grey2} style={{ marginTop: 12 }} />
-          </Row>
-          <T style={styles.why} numberOfLines={3}>
-            {t.why}
-          </T>
+          <HeroHead title={s.title} why={t.why} mood="wink" chevron />
         </Press>
         <SessionChips session={s} state={state} now={now} u={u} />
-        <Button style={{ marginTop: 20 }} icon="play" label="Start today’s run" onPress={() => router.push({ pathname: '/run/live', params: { sessionId: s.id } })} />
+        <StartButton style={{ marginTop: 20 }} icon="play" label="Start today’s run" onPress={() => router.push({ pathname: '/run/live', params: { sessionId: s.id } })} />
       </Card>
     );
   }
@@ -113,8 +112,7 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
           <Eyebrow>Today</Eyebrow>
           {weekPill}
         </Row>
-        <T style={styles.title}>Rest day</T>
-        <T style={styles.why}>Rest is when the training sinks in. An easy walk is fine.</T>
+        <HeroHead title="Rest day" why="Rest is when the training sinks in. An easy walk is fine." mood="wink" />
         {next ? <NextUp session={next} now={now} /> : null}
         <Button style={{ marginTop: 18 }} kind="secondary" label="Run anyway" onPress={() => router.push('/start')} />
       </Card>
@@ -129,9 +127,8 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
           <Eyebrow>Today</Eyebrow>
           <StatusPill label="Plan complete" icon="trophy" />
         </Row>
-        <T style={styles.title}>You finished it.</T>
-        <T style={styles.why}>{`All ${state.plan?.weeks ?? 6} weeks of your ${goal ? goal.title.toLowerCase() : ''} plan are behind you. Pick what comes next.`}</T>
-        <Button style={{ marginTop: 20 }} label="Start a new plan" onPress={() => sheet.open(<GoalSheet state={state} />)} />
+        <HeroHead title="You finished it." why={`All ${state.plan?.weeks ?? 6} weeks of your ${goal ? goal.title.toLowerCase() : ''} plan are behind you. Pick what comes next.`} mood="wink" hop />
+        <StartButton style={{ marginTop: 20 }} label="Start a new plan" onPress={() => sheet.open(<GoalSheet state={state} />)} />
         <Button style={{ marginTop: 8 }} kind="ghost" label="Start a free run" onPress={() => router.push('/start')} />
       </Card>
     );
@@ -143,9 +140,8 @@ function TodayCard({ state, now, u }: { state: State; now: number; u: Units }) {
         <Eyebrow>Today</Eyebrow>
         <StatusPill label="No plan yet" tone="grey" icon="calendar" />
       </Row>
-      <T style={styles.title}>Build a plan</T>
-      <T style={styles.why}>Pick a goal and your run days. Lace plans the next 6 weeks for you.</T>
-      <Button style={{ marginTop: 20 }} label="Build my plan" onPress={() => sheet.open(<GoalSheet state={state} />)} />
+      <HeroHead title="Build a plan" why="Pick a goal and your run days. Lace plans the next 6 weeks for you." mood="tie" />
+      <StartButton style={{ marginTop: 20 }} label="Build my plan" onPress={() => sheet.open(<GoalSheet state={state} />)} />
       <Button style={{ marginTop: 8 }} kind="ghost" label="Start a free run" onPress={() => router.push('/start')} />
     </Card>
   );
@@ -159,9 +155,19 @@ function SessionChips({ session: s, state, now, u }: { session: Session; state: 
   const pace = range ? fmtPace((range[0] + range[1]) / 2, u) : undefined;
   return (
     <Row style={styles.chips}>
-      <Chip icon="time" label={`${s.estMinutes} min`} />
-      {pace ? <Chip icon="speedometer" label={`${pace} /${u} target`} /> : null}
-      {work.length > 1 ? <Chip icon="layers" label={stepsSummary(s.steps, u)} /> : null}
+      <PopIn delay={STAGGER * 3}>
+        <Chip icon="time" label={`${s.estMinutes} min`} />
+      </PopIn>
+      {pace ? (
+        <PopIn delay={STAGGER * 4}>
+          <Chip icon="speedometer" label={`${pace} /${u} target`} />
+        </PopIn>
+      ) : null}
+      {work.length > 1 ? (
+        <PopIn delay={STAGGER * 5}>
+          <Chip icon="layers" label={stepsSummary(s.steps, u)} />
+        </PopIn>
+      ) : null}
     </Row>
   );
 }
@@ -194,6 +200,9 @@ function WeekCard({ state, now, u }: { state: State; now: number; u: Units }) {
   const w = thisWeek(state, now);
   const used = MARK_ORDER.filter((m) => w.days.some((d) => d.mark === m));
   const hasPlan = !!state.plan && w.planned > 0;
+  // Marks land one by one after the card arrives, then today's mark gives one small nudge.
+  const base = STAGGER * 4;
+  const landed = useLanded(base + STAGGER * 7 + 260);
 
   return (
     <Card onPress={() => router.push('/plan')} style={styles.card}>
@@ -208,8 +217,12 @@ function WeekCard({ state, now, u }: { state: State; now: number; u: Units }) {
       <Row style={{ justifyContent: 'space-between', marginTop: 16 }}>
         {w.days.map((d, i) => (
           <View key={d.key} style={{ alignItems: 'center', gap: 8, flex: 1 }} accessible accessibilityLabel={`${WEEKDAY_LONG[d.day]}: ${MARK_LABEL[d.mark]}${d.isToday ? ', today' : ''}`}>
-            <T style={[styles.letter, d.isToday && { color: C.accentInk, fontWeight: '800' }]}>{WEEKDAY_LETTER[MON_FIRST[i]]}</T>
-            <Mark mark={d.mark} />
+            <T style={[styles.letter, d.isToday && { color: C.ink, fontWeight: '800' }]}>{WEEKDAY_LETTER[MON_FIRST[i]]}</T>
+            <PopIn delay={base + i * STAGGER} from={0.5}>
+              <Bump trigger={d.isToday ? landed : 0} amount={0.18}>
+                <Mark mark={d.mark} />
+              </Bump>
+            </PopIn>
           </View>
         ))}
       </Row>
@@ -229,15 +242,18 @@ function WeekCard({ state, now, u }: { state: State; now: number; u: Units }) {
 
       <Stats
         items={[
-          hasPlan ? { value: `${w.done} of ${w.planned}`, label: 'Runs done' } : { value: String(w.runs), label: w.runs === 1 ? 'Run' : 'Runs' },
-          { value: fmtDist(w.distanceM, u, 1), label: u === 'mi' ? 'Miles run' : 'Km run' },
-          { value: fmtMinutes(w.movingS), label: 'Time running' },
+          hasPlan
+            ? { value: `${w.done} of ${w.planned}`, label: 'Runs done', n: w.done, format: (v) => `${Math.round(v)} of ${w.planned}` }
+            : { value: String(w.runs), label: w.runs === 1 ? 'Run' : 'Runs', n: w.runs, format: (v) => String(Math.round(v)) },
+          { value: fmtDist(w.distanceM, u, 1), label: u === 'mi' ? 'Miles run' : 'Km run', n: w.distanceM / unitM(u), format: (v) => v.toFixed(1) },
+          { value: fmtMinutes(w.movingS), label: 'Time running', n: w.movingS, format: fmtMinutes },
         ]}
+        delay={base}
       />
       {hasPlan && w.done < w.planned ? (
         <T style={{ color: C.grey, fontSize: 14, marginTop: 12 }}>{remainingLine(w.days, now)}</T>
       ) : hasPlan ? (
-        <T style={{ color: C.goodInk, fontSize: 14, fontWeight: '600', marginTop: 12 }}>Every planned run this week is done.</T>
+        <T style={{ color: C.ink, fontSize: 14, fontWeight: '600', marginTop: 12 }}>Every planned run this week is done.</T>
       ) : null}
     </Card>
   );
@@ -267,14 +283,14 @@ function Mark({ mark, small }: { mark: DayMark; small?: boolean }) {
   switch (mark) {
     case 'done':
       return (
-        <View style={[base, { backgroundColor: C.good }]}>
+        <View style={[base, { backgroundColor: C.ink }]}>
           <Ionicons name="checkmark" size={icon} color={C.card} />
         </View>
       );
     case 'today':
       return (
-        <View style={[base, { borderWidth: small ? 1.5 : 2.5, borderColor: C.accent }]}>
-          <View style={{ width: size * 0.36, height: size * 0.36, borderRadius: size, backgroundColor: C.accent }} />
+        <View style={[base, { borderWidth: small ? 1.5 : 2.5, borderColor: C.ink }]}>
+          <View style={{ width: size * 0.36, height: size * 0.36, borderRadius: size, backgroundColor: C.ink }} />
         </View>
       );
     case 'planned':
@@ -325,27 +341,92 @@ function LatestRun({ run, u, title }: { run: Run; u: Units; title: string }) {
       </Row>
       <Stats
         style={{ marginTop: 16 }}
+        delay={STAGGER * 6}
         items={[
-          { value: fmtDist(run.distanceM, u), label: u === 'mi' ? 'Miles' : 'Kilometers' },
+          { value: fmtDist(run.distanceM, u), label: u === 'mi' ? 'Miles' : 'Kilometers', n: run.distanceM / unitM(u), format: (v) => v.toFixed(2) },
           { value: fmtPace(run.movingS / (run.distanceM / 1000), u), label: `Pace per ${u}` },
-          { value: fmtDuration(run.movingS), label: 'Time' },
+          { value: fmtDuration(run.movingS), label: 'Time', n: run.movingS, format: fmtDuration },
         ]}
       />
     </Card>
   );
 }
 
-function Stats({ items, style }: { items: { value: string; label: string }[]; style?: object }) {
+type Stat = { value: string; label: string; /** when set, the number counts up to it */ n?: number; format?: (v: number) => string };
+
+function Stats({ items, style, delay = 0 }: { items: Stat[]; style?: object; delay?: number }) {
   const styles = useStyles();
   return (
     <Row style={[{ alignItems: 'flex-start' }, style]}>
       {items.map((it) => (
         <View key={it.label} style={{ flex: 1 }}>
-          <T style={styles.statValue}>{it.value}</T>
+          {it.n !== undefined && it.format ? <CountUp value={it.n} format={it.format} delay={delay} duration={700} style={styles.statValue} /> : <T style={styles.statValue}>{it.value}</T>}
           <T style={styles.statLabel}>{it.label}</T>
         </View>
       ))}
     </Row>
+  );
+}
+
+const unitM = (u: Units) => (u === 'mi' ? 1609.344 : 1000);
+
+/** True once, `ms` after mount (never under Reduce Motion), so a mark can nudge after the others land. */
+function useLanded(ms: number) {
+  const reduced = useReducedMotion();
+  const [on, setOn] = useState(0);
+  useEffect(() => {
+    if (reduced) return;
+    const id = setTimeout(() => setOn(1), ms);
+    return () => clearTimeout(id);
+  }, [ms, reduced]);
+  return on;
+}
+
+/** The big card title with Lacey beside it. She winks, ties her lace, or hops once when there is something to celebrate. */
+function HeroHead({ title, why, mood, hop, chevron }: { title: string; why: string; mood: Mood; hop?: boolean; chevron?: boolean }) {
+  const C = useColors();
+  const styles = useStyles();
+  const focused = useIsFocused();
+  const hopAt = useLanded(STAGGER * 6 + 200);
+  return (
+    <Row style={{ alignItems: 'flex-end', gap: 8 }}>
+      <View style={{ flex: 1 }}>
+        <Row style={{ gap: 4, alignItems: 'flex-start' }}>
+          <T style={[styles.title, { flexShrink: 1 }]}>{title}</T>
+          {chevron ? <Ionicons name="chevron-forward" size={20} color={C.grey2} style={{ marginTop: 22 }} /> : null}
+        </Row>
+        <T style={styles.why} numberOfLines={3}>
+          {why}
+        </T>
+      </View>
+      <PopIn delay={STAGGER * 2} from={0.6} style={{ marginBottom: 2 }}>
+        <Lacey mood={mood} size={72} active={focused} hop={hop ? hopAt : 0} />
+      </PopIn>
+    </Row>
+  );
+}
+
+/** The ink primary button with a firmer tap, for the one thing to do next. */
+function StartButton({ label, icon, onPress, style }: { label: string; icon?: IconName; onPress: () => void; style?: object }) {
+  const C = useColors();
+  const styles = useStyles();
+  return (
+    <Press
+      onPress={() => {
+        tap('medium');
+        onPress();
+      }}
+      haptic={false}
+      scale={0.96}
+      accessibilityLabel={label}
+      style={[styles.start, style]}>
+      {icon ? (
+        <View style={styles.startIcon}>
+          <Ionicons name={icon} size={12} color={C.ink} />
+        </View>
+      ) : null}
+      <T style={{ color: C.onInk, fontSize: 16, fontWeight: '700', letterSpacing: -0.2 }}>{label}</T>
+    </Press>
   );
 }
 
@@ -364,4 +445,6 @@ const useStyles = makeStyles((C) => ({
   statValue: { ...num, color: C.ink, fontSize: 22, fontWeight: '800', letterSpacing: -0.6 },
   statLabel: { color: C.grey, fontSize: 13, marginTop: 2 },
   thumb: { width: 56, height: 56, borderRadius: 14, backgroundColor: C.fill, overflow: 'hidden' },
+  start: { height: 54, borderRadius: R.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 22, backgroundColor: C.ink },
+  startIcon: { width: 20, height: 20, borderRadius: 6, backgroundColor: C.onInk, alignItems: 'center', justifyContent: 'center', paddingLeft: 1 },
 }));

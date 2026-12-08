@@ -2,10 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppState, Linking, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { live, paceFor } from '@/core/coach';
 import { demoPath, demoRunner, loopPath } from '@/core/demo';
 import { fmtDelta, fmtDist, fmtDuration, fmtPace, fmtPaceRange, fmtStepAmount } from '@/core/format';
@@ -20,6 +20,9 @@ import { makeStyles, useColors } from '@/ui/appearance';
 import { LiveMap } from '@/ui/livemap';
 import { useFrame } from '@/ui/frame';
 import { Press, Row, T, tap } from '@/ui/kit';
+import { Lacey } from '@/ui/lacey';
+import { SPRING } from '@/ui/motion';
+import { Breathe, Bump, Dots, PopIn, Trail } from '@/ui/moves';
 import { goalFromParams, goalFromTitle, goalProgress, goalShort, goalSpoken, goalTitle, type RunGoal } from '@/ui/rungoal';
 import { Paywall } from '@/ui/sheets';
 import { useSheet } from '@/ui/sheet';
@@ -189,13 +192,18 @@ export default function LiveRun() {
   useEffect(() => {
     if (count === null) return;
     if (count === 0) {
-      setCount(null);
-      markWarmed(false);
-      dispatch({ type: 'runStarted', now: Date.now(), id: uid(), sessionId: session?.id, workout: workout ? { title: workout.title, type: workout.type, steps: workout.steps } : undefined, title: goalRunTitle });
-      startSource();
-      tap('success');
-      return;
+      // "Go" holds for a beat, then the run starts.
+      tap('medium');
+      if (p.voice) say('Go', 1.1);
+      const t = setTimeout(() => {
+        setCount(null);
+        markWarmed(false);
+        dispatch({ type: 'runStarted', now: Date.now(), id: uid(), sessionId: session?.id, workout: workout ? { title: workout.title, type: workout.type, steps: workout.steps } : undefined, title: goalRunTitle });
+        startSource();
+      }, 450);
+      return () => clearTimeout(t);
     }
+    tap();
     if (p.voice) say(String(count), 1.1);
     const t = setTimeout(() => setCount((c) => (c === null ? null : c - 1)), 900);
     return () => clearTimeout(t);
@@ -228,6 +236,15 @@ export default function LiveRun() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Lacey hops once for each joy moment: the goal, or a finished step of a guided run.
+  const [hop, setHop] = useState(0);
+  const stepMark = state.active ? state.active.stepIndex + (L?.stepsDone ? 1 : 0) : -1;
+  const lastStep = useRef(stepMark);
+  useEffect(() => {
+    if (stepMark > lastStep.current && lastStep.current >= 0) setHop((h) => h + 1);
+    lastStep.current = stepMark;
+  }, [stepMark]);
+
   // Say "Goal reached" once. A run restored after the goal stays quiet.
   const goalKey = goal ? (goal.kind === 'time' ? `t${goal.seconds}` : `d${goal.meters}`) : '';
   const goalReached = goal && L ? goalProgress(goal, L.distanceM, L.movingS) >= 1 : false;
@@ -240,6 +257,7 @@ export default function LiveRun() {
     }
     if (goalReached && !goalSaid.current) {
       goalSaid.current = true;
+      setHop((h) => h + 1);
       tap('success');
       if (p.voice) say(`Goal reached. ${goalSpoken(goal, u)}.`);
     }
@@ -288,7 +306,7 @@ export default function LiveRun() {
   if (!L && goPending && count === null) {
     return (
       <View style={[styles.screen, { backgroundColor: C.runBg }]}>
-        <StatusBar style="dark" />
+        <StatusBar style={C.statusBar} />
       </View>
     );
   }
@@ -312,6 +330,9 @@ export default function LiveRun() {
           </View>
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.readyScroll} showsVerticalScrollIndicator={false}>
+            <PopIn style={{ alignSelf: 'flex-start', marginBottom: 12, marginLeft: -6 }}>
+              <Lacey mood="tie" size={92} active={count === null} />
+            </PopIn>
             <T style={styles.eyebrow}>{session ? 'Today’s session' : workout ? `${workout.level} workout` : paramGoal ? 'Goal run' : 'Free run'}</T>
             <T style={styles.readyTitle}>{title}</T>
             {session ? <T style={styles.readyMeta}>{`${session.estMinutes} min target`}</T> : null}
@@ -358,9 +379,11 @@ export default function LiveRun() {
           </ScrollView>
 
           <View style={styles.footer}>
-            <Press onPress={begin} style={[styles.controlButton, styles.startControl]} scale={0.98} accessibilityLabel="Start run">
-              <T style={styles.startText}>Start run</T>
-            </Press>
+            <Breathe on={count === null}>
+              <Press onPress={begin} style={[styles.controlButton, styles.startControl]} scale={0.96} accessibilityLabel="Start run">
+                <T style={styles.startText}>Start run</T>
+              </Press>
+            </Breathe>
           </View>
         </View>
         {count !== null && <Countdown n={count} />}
@@ -414,7 +437,7 @@ export default function LiveRun() {
 
   return (
     <View style={[styles.screen, { backgroundColor: C.runBg }]}>
-      <StatusBar style="dark" />
+      <StatusBar style={C.statusBar} />
       <View style={[styles.runLayout, { paddingTop: top, paddingBottom: bottom }, wrap]}>
         <View style={[styles.topRow, { paddingHorizontal: 20 }]}>
           <Press onPress={() => setLocked(true)} style={styles.runRound} accessibilityLabel="Lock screen">
@@ -451,28 +474,32 @@ export default function LiveRun() {
                 </View>
 
                 <View style={styles.heroWrap}>
-                  {hero.eyebrow ? <T style={styles.heroEyebrow} numberOfLines={1}>{hero.eyebrow}</T> : null}
-                  <T
-                    style={[styles.giant, { fontSize: giantSize, lineHeight: Math.round(giantSize * 1.06), letterSpacing: -giantSize * 0.03, paddingHorizontal: Math.round(giantSize * 0.08) }, paused && { color: C.runInk2 }]}
-                    numberOfLines={1}
-                    accessibilityLabel={`${hero.value} ${hero.label}`}>
-                    {hero.value}
-                  </T>
+                  {hero.eyebrow ? (
+                    <PopIn key={hero.eyebrow}>
+                      <T style={styles.heroEyebrow} numberOfLines={1}>{hero.eyebrow}</T>
+                    </PopIn>
+                  ) : null}
+                  <Dim paused={paused}>
+                    <T
+                      style={[styles.giant, { fontSize: giantSize, lineHeight: Math.round(giantSize * 1.06), letterSpacing: -giantSize * 0.03, paddingHorizontal: Math.round(giantSize * 0.08) }]}
+                      numberOfLines={1}
+                      accessibilityLabel={`${hero.value} ${hero.label}`}>
+                      {hero.value}
+                    </T>
+                  </Dim>
                   <T style={styles.heroLabel}>{hero.label}</T>
                   {step?.pace ? <T style={styles.heroDetail}>{`Target ${fmtPaceRange(step.pace, u)} /${u}`}</T> : null}
                 </View>
 
-                {hero.progress !== undefined ? (
-                  <View style={styles.progressBlock}>
-                    <View style={styles.runTrack}>
-                      <View style={[styles.runFill, { width: `${clamp(hero.progress) * 100}%` }]} />
-                    </View>
+                <View style={styles.progressBlock}>
+                  <Trail value={hero.progress === undefined ? undefined : clamp(hero.progress)} walking={!paused} hop={hop} size={compact ? 52 : 64} track={hero.progress === undefined ? C.line2 : C.runTrack} fill={C.runInk} />
+                  {hero.progress !== undefined ? (
                     <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
                       <T style={styles.progressText} numberOfLines={1}>{progressCaption}</T>
                       <T style={styles.progressText}>{`${Math.min(100, Math.floor(clamp(hero.progress) * 100))}%`}</T>
                     </Row>
-                  </View>
-                ) : null}
+                  ) : null}
+                </View>
                 <T style={[styles.runCoach, compact && { marginTop: 8 }]} numberOfLines={2}>{coachLine}</T>
               </View>
 
@@ -517,25 +544,23 @@ export default function LiveRun() {
         </View>
 
         <View style={[styles.runControls, compact && { paddingTop: 6 }]}>
-          {paused ? (
-            <Row style={{ gap: 18, alignItems: 'center', justifyContent: 'center' }}>
-              <HoldButton onDone={() => finish()} />
-              <Press onPress={resume} style={[styles.bigRound, compact && styles.bigRoundCompact]} scale={0.95} accessibilityLabel="Resume">
-                <Ionicons name="play" size={compact ? 34 : 40} color={C.runBg} style={{ marginLeft: 5 }} />
+          <Row style={{ gap: 18, alignItems: 'center', justifyContent: 'center' }}>
+            {paused && (
+              <PopIn from={0.85}>
+                <HoldButton onDone={() => finish()} />
+              </PopIn>
+            )}
+            <Bump trigger={paused} amount={0.06}>
+              <Press onPress={paused ? resume : pause} style={[styles.bigRound, compact && styles.bigRoundCompact]} scale={0.94} accessibilityLabel={paused ? 'Resume' : 'Pause'}>
+                <SwapIn key={paused ? 'play' : 'pause'}>
+                  <Ionicons name={paused ? 'play' : 'pause'} size={compact ? 34 : 40} color={C.runBg} style={paused ? { marginLeft: 5 } : undefined} />
+                </SwapIn>
               </Press>
-            </Row>
-          ) : (
-            <Press onPress={pause} style={[styles.bigRound, compact && styles.bigRoundCompact]} scale={0.95} accessibilityLabel="Pause">
-              <Ionicons name="pause" size={compact ? 34 : 40} color={C.runBg} />
-            </Press>
-          )}
-          <Row style={styles.dots}>
-            {[0, 1].map((i) => (
-              <Pressable key={i} onPress={() => goPage(i)} hitSlop={10} accessibilityLabel={i === 0 ? 'Show numbers' : 'Show map'} accessibilityState={{ selected: page === i }}>
-                <View style={[styles.dot, page === i && styles.dotOn]} />
-              </Pressable>
-            ))}
+            </Bump>
           </Row>
+          <View style={styles.dots}>
+            <Dots count={2} index={page} onPick={goPage} color={C.runInk} idle={C.quiet} />
+          </View>
         </View>
       </View>
 
@@ -708,10 +733,11 @@ function Countdown({ n }: { n: number }) {
       opacity.value = 0.35;
       opacity.value = withTiming(1, { duration: 120 });
     } else {
+      // Each number lands with a small overshoot, never from zero.
       opacity.value = 0;
-      scale.value = 1.12;
-      opacity.value = withTiming(1, { duration: 140 });
-      scale.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
+      scale.value = 0.6;
+      opacity.value = withTiming(1, { duration: 120 });
+      scale.value = withSpring(1, SPRING.pop);
     }
     return () => {
       cancelAnimation(opacity);
@@ -719,15 +745,43 @@ function Countdown({ n }: { n: number }) {
     };
   }, [n, reduced, opacity, scale]);
   const animated = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }));
+  const go = n <= 0;
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: C.runBg, alignItems: 'center', justifyContent: 'center', zIndex: 30 }]}>
-      <StatusBar style="dark" />
+      <StatusBar style={C.statusBar} />
+      <Lacey mood={go ? 'walk' : 'tie'} speed={0.62} size={118} hop={go ? 1 : 0} />
       <Animated.View style={animated}>
-        <T style={styles.countText}>{n}</T>
+        <T style={[styles.countText, go && styles.countGo]} accessibilityLiveRegion="assertive">{go ? 'Go' : n}</T>
       </Animated.View>
-      <T style={styles.countLabel}>Get ready</T>
+      <T style={styles.countLabel}>{go ? 'Have a good run' : 'Get ready'}</T>
     </View>
   );
+}
+
+/** The giant number dims while paused, and breathes slowly so a paused run is obvious from arm's length. */
+function Dim({ paused, children }: { paused: boolean; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const o = useSharedValue(1);
+  useEffect(() => {
+    cancelAnimation(o);
+    if (!paused) o.value = withTiming(1, { duration: 200 });
+    else if (reduced) o.value = withTiming(0.45, { duration: 200 });
+    else o.value = withSequence(withTiming(0.4, { duration: 240 }), withRepeat(withSequence(withTiming(0.7, { duration: 900 }), withTiming(0.4, { duration: 900 })), -1));
+    return () => cancelAnimation(o);
+  }, [paused, reduced, o]);
+  const st = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <Animated.View style={st}>{children}</Animated.View>;
+}
+
+/** Icons that swap in place: a quick scale-and-fade, no bounce. */
+function SwapIn({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const a = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    a.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.cubic) });
+  }, [a]);
+  const st = useAnimatedStyle(() => ({ opacity: a.value, transform: [{ scale: reduced ? 1 : 0.6 + 0.4 * a.value }] }));
+  return <Animated.View style={st}>{children}</Animated.View>;
 }
 
 function HoldButton({ onDone }: { onDone: () => void }) {
@@ -821,9 +875,9 @@ const useStyles = makeStyles((C) => ({
   controlButton: { height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   phaseRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  startControl: { backgroundColor: C.runBg },
-  startText: { color: C.runInk, fontSize: 19, fontWeight: '900', letterSpacing: 0.4, textTransform: 'uppercase' },
-  // clay running page
+  startControl: { backgroundColor: C.ink },
+  startText: { color: C.onInk, fontSize: 19, fontWeight: '900', letterSpacing: 0.4, textTransform: 'uppercase' },
+  // the running page: paper and ink
   runRound: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.runTrack, alignItems: 'center', justifyContent: 'center' },
   runTitle: { color: C.runInk, fontWeight: '800', fontSize: 15, maxWidth: '100%' },
   runDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.runInk },
@@ -841,8 +895,6 @@ const useStyles = makeStyles((C) => ({
   heroLabel: { color: C.runInk2, fontSize: 22, fontWeight: '700', marginTop: 2 },
   heroDetail: { color: C.runInk, fontSize: 15, fontWeight: '600', marginTop: 8, fontVariant: ['tabular-nums'] },
   progressBlock: { marginTop: 6 },
-  runTrack: { height: 5, borderRadius: 3, backgroundColor: C.runTrack, overflow: 'hidden' },
-  runFill: { height: 5, borderRadius: 3, backgroundColor: C.runInk },
   progressText: { color: C.runInk, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   runCoach: { color: C.runInk, fontSize: 15, lineHeight: 20, textAlign: 'center', marginTop: 14, marginBottom: 6 },
   mapCard: { flex: 1, borderRadius: 22, overflow: 'hidden', marginBottom: 6 },
@@ -854,13 +906,12 @@ const useStyles = makeStyles((C) => ({
   runControls: { alignItems: 'center', paddingTop: 10 },
   bigRound: { width: 96, height: 96, borderRadius: 48, backgroundColor: C.runInk, alignItems: 'center', justifyContent: 'center' },
   bigRoundCompact: { width: 84, height: 84, borderRadius: 42 },
-  dots: { gap: 8, marginTop: 16, justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.runTrack },
-  dotOn: { backgroundColor: C.runInk },
+  dots: { marginTop: 16 },
   finishBtn: { height: 64, paddingHorizontal: 20, borderRadius: 32, backgroundColor: C.runTrack, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   finishLabel: { color: C.runInk, fontSize: 15, fontWeight: '800' },
-  unlockBtn: { width: 220, height: 60, borderRadius: 30, backgroundColor: C.runInk, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  unlockBtn: { width: 220, height: 60, borderRadius: 30, backgroundColor: C.runBg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   countText: { color: C.runInk, fontSize: 180, lineHeight: 190, fontWeight: '900', letterSpacing: -7, fontVariant: ['tabular-nums'], textAlign: 'center', },
+  countGo: { fontSize: 150, lineHeight: 190, letterSpacing: -5 },
   countLabel: { color: C.runInk2, fontSize: 22, fontWeight: '700', marginTop: 6 },
   dialogWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.scrim, alignItems: 'center', justifyContent: 'center', padding: 24, zIndex: 50 },
   dialog: { backgroundColor: C.card, borderRadius: 28, padding: 22, width: '100%', maxWidth: 380, ...(C.shadowFloat as object) } as object,

@@ -1,11 +1,18 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { planWeek, statusOf, type SessionStatus } from '@/core/coach';
 import { addDays, dayKey, daysBetween, fmtShortDate, MON_FIRST, WEEKDAY_SHORT } from '@/core/dates';
 import { GOAL_INFO } from '@/core/planner';
 import type { Session, State, Step } from '@/core/types';
 import { useNow, useStore } from '@/state/store';
 import { useColors } from '@/ui/appearance';
-import { Button, Card, Eyebrow, Press, Row, T } from '@/ui/kit';
+import { Button, Card, Eyebrow, FadeUp, Press, Row, T } from '@/ui/kit';
+import { Lacey } from '@/ui/lacey';
+import { SPRING, STAGGER } from '@/ui/motion';
+import { Bump, PopIn } from '@/ui/moves';
 import { TabPage } from '@/ui/screen';
 import { useSheet } from '@/ui/sheet';
 import { GoalSheet, SessionSheet } from '@/ui/sheets';
@@ -28,6 +35,9 @@ export default function Plan() {
     return (
       <TabPage title="Plans">
         <Card style={{ padding: 22, borderRadius: R.cardLg }}>
+          <PopIn delay={STAGGER} from={0.6} style={{ alignSelf: 'flex-start', marginBottom: 8 }}>
+            <NoPlanLacey />
+          </PopIn>
           <T style={{ fontSize: 28, fontWeight: '800', letterSpacing: -0.9 }}>No plan yet</T>
           <T style={{ color: C.grey, fontSize: 15, lineHeight: 21, marginTop: 6 }}>Pick a goal and your run days. Lace plans 6 weeks of runs around them.</T>
           <Button style={{ marginTop: 20 }} label="Build my plan" onPress={() => sheet.open(<GoalSheet state={state} />)} />
@@ -69,21 +79,7 @@ export default function Plan() {
         <T style={{ fontSize: 30, fontWeight: '800', letterSpacing: -1, marginTop: 4 }}>{goal.title}</T>
         <T style={{ color: C.ink2, fontSize: 15, lineHeight: 21, marginTop: 4 }}>{goal.blurb}</T>
 
-        <View style={{ flexDirection: 'row', gap: 5, marginTop: 20 }} accessible accessibilityLabel={`Week ${pw.week + 1} of ${pw.weeks}. ${progressLine}`}>
-          {weeks.map(({ w, planned, done }) => {
-            const past = w < pw.week;
-            const current = w === pw.week;
-            const share = planned ? done / planned : 0;
-            return (
-              <View key={w} style={{ flex: 1, gap: 6 }}>
-                <View style={{ height: 8, borderRadius: 4, backgroundColor: C.fill2, overflow: 'hidden' }}>
-                  {past || current ? <View style={{ width: `${Math.round((current ? Math.max(share, 0.12) : share) * 100)}%`, height: '100%', backgroundColor: current ? C.accent : C.good }} /> : null}
-                </View>
-                <T style={{ fontSize: 12, textAlign: 'center', color: current ? C.accentInk : C.grey, fontWeight: current ? '800' : '500' }}>{`Wk ${w + 1}`}</T>
-              </View>
-            );
-          })}
-        </View>
+        <Journey weeks={weeks} current={pw.week} label={`Week ${pw.week + 1} of ${pw.weeks}. ${progressLine}`} />
         <T style={{ color: C.grey, fontSize: 14, marginTop: 10 }}>{progressLine}</T>
       </Card>
 
@@ -94,16 +90,17 @@ export default function Plan() {
         </Row>
         <View style={{ marginTop: 8 }}>
           {weekDays.map((d, i) => (
-            <View key={d.date}>
+            <FadeUp key={d.date} delay={STAGGER * (4 + i)}>
               <WeekRow
                 day={d.day}
                 session={d.session}
                 isToday={d.isToday}
                 todayKey={key}
+                delay={STAGGER * (4 + i)}
                 onPress={() => d.session && sheet.open(<SessionSheet session={d.session} state={state} now={now} />)}
               />
               {i < weekDays.length - 1 && !d.isToday && !weekDays[i + 1].isToday && <Hairline />}
-            </View>
+            </FadeUp>
           ))}
         </View>
       </Card>
@@ -117,21 +114,23 @@ export default function Plan() {
   );
 }
 
-function WeekRow({ day, session, isToday, todayKey, onPress }: { day: number; session?: Session; isToday: boolean; todayKey: string; onPress: () => void }) {
+function WeekRow({ day, session, isToday, todayKey, onPress, delay }: { day: number; session?: Session; isToday: boolean; todayKey: string; onPress: () => void; delay: number }) {
   const C = useColors();
   const status = session ? statusOf(session, todayKey) : undefined;
   const label = session ? shortSession(session) : 'Rest';
   const statusLabel = status ? copyForStatus(status, session?.changed) : '';
-  const statusColor = status === 'done' ? C.goodInk : status === 'today' || statusLabel === 'Adjusted' ? C.accentInk : C.grey;
-  const rowStyle = [styles.dayRow, isToday && { borderWidth: 1, borderColor: C.accent, borderRadius: R.tile, paddingHorizontal: 12, marginHorizontal: -12 }];
+  const statusColor = status === 'done' || status === 'today' || statusLabel === 'Adjusted' ? C.ink : C.grey;
+  const rowStyle = [styles.dayRow, isToday && { borderWidth: 1.5, borderColor: C.ink, borderRadius: R.tile, paddingHorizontal: 12, marginHorizontal: -12 }];
   const content = (
     <>
-      <T style={[styles.weekday, { color: isToday ? C.accentInk : C.grey }]}>{WEEKDAY_SHORT[day]}</T>
+      <T style={[styles.weekday, { color: isToday ? C.ink : C.grey, fontWeight: isToday ? '700' : '500' }]}>{WEEKDAY_SHORT[day]}</T>
       <T style={[styles.dayTitle, { color: status === 'skipped' ? C.grey : C.ink }]} numberOfLines={1}>
         {label}
       </T>
       <View style={styles.statusWrap}>
-        {statusLabel ? (
+        {status === 'done' ? (
+          <DoneCheck delay={delay + 160} />
+        ) : statusLabel ? (
           <T
             style={{
               color: statusColor,
@@ -151,6 +150,121 @@ function WeekRow({ day, session, isToday, todayKey, onPress }: { day: number; se
     <Press onPress={onPress} accessibilityLabel={`${WEEKDAY_SHORT[day]}, ${label}${statusLabel ? `, ${statusLabel}` : ''}`} scale={0.985} style={rowStyle}>
       {content}
     </Press>
+  );
+}
+
+/** Ink check that pops in after its row lands, then gives one small happy bounce. */
+function DoneCheck({ delay }: { delay: number }) {
+  const C = useColors();
+  const landed = useAfter(delay + 220);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessible accessibilityLabel="Done">
+      <PopIn delay={delay} from={0.4}>
+        <Bump trigger={landed} amount={0.2}>
+          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="checkmark" size={13} color={C.card} />
+          </View>
+        </Bump>
+      </PopIn>
+      <T style={{ color: C.ink, fontSize: 13, fontWeight: '600' }}>Done</T>
+    </View>
+  );
+}
+
+/** 1 once `ms` have passed since mount (0 under Reduce Motion). */
+function useAfter(ms: number) {
+  const reduced = useReducedMotion();
+  const [on, setOn] = useState(0);
+  useEffect(() => {
+    if (reduced) return;
+    const id = setTimeout(() => setOn(1), ms);
+    return () => clearTimeout(id);
+  }, [ms, reduced]);
+  return on;
+}
+
+function NoPlanLacey() {
+  const focused = useIsFocused();
+  return <Lacey mood="tie" size={88} active={focused} />;
+}
+
+type WeekDone = { w: number; planned: number; done: number };
+const LS = 54; // Lacey's width on the journey
+
+/**
+ * The plan as a little trail: one stop per week. Lacey walks from week 1 to this week
+ * as the ink line fills behind her, then stands and winks. Past weeks are ink, the rest are quiet rings.
+ */
+function Journey({ weeks, current, label }: { weeks: WeekDone[]; current: number; label: string }) {
+  const C = useColors();
+  const reduced = useReducedMotion();
+  const focused = useIsFocused();
+  const [w, setW] = useState(0);
+  const [walking, setWalking] = useState(false);
+  const n = weeks.length;
+  const lh = (LS * 246) / 270;
+  const cx = (i: number) => ((i + 0.5) / n) * w;
+  const x = useSharedValue(0);
+  useEffect(() => {
+    if (!w) return;
+    const to = cx(current) - LS / 2;
+    if (reduced || current === 0) {
+      x.value = to;
+      return;
+    }
+    x.value = cx(0) - LS / 2;
+    x.value = withDelay(STAGGER * 3, withSpring(to, SPRING.soft));
+    setWalking(true);
+    const id = setTimeout(() => setWalking(false), STAGGER * 3 + 700);
+    return () => clearTimeout(id);
+    // cx depends only on w and n
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [w, current, reduced, n, x]);
+  const x0 = w ? cx(0) : 0;
+  const lacey = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const fill = useAnimatedStyle(() => ({ width: Math.max(0, x.value + LS / 2 - x0) }));
+  const nodeTop = lh + 2;
+  return (
+    <View style={{ marginTop: 18 }} accessible accessibilityLabel={label} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <View style={{ height: nodeTop + 18 }}>
+        {w > 0 && (
+          <>
+            <View style={{ position: 'absolute', top: nodeTop + 6, left: x0, width: cx(n - 1) - x0, height: 4, borderRadius: 2, backgroundColor: C.fill2 }} />
+            <Animated.View style={[{ position: 'absolute', top: nodeTop + 6, left: x0, height: 4, borderRadius: 2, backgroundColor: C.ink }, fill]} />
+            {weeks.map((wk, i) => {
+              const past = i < current;
+              const cur = i === current;
+              const full = wk.planned > 0 && wk.done >= wk.planned;
+              return (
+                <PopIn key={wk.w} delay={STAGGER * (1 + i)} from={0.4} style={{ position: 'absolute', top: nodeTop, left: cx(i) - 8 }}>
+                  <View
+                    style={{
+                      width: 16,
+                      height: 16,
+                      borderRadius: 8,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: past ? (full ? C.ink : C.card) : C.card,
+                      borderWidth: past && full ? 0 : cur ? 3 : 2,
+                      borderColor: past || cur ? C.ink : C.quiet,
+                    }}>
+                    {past && full ? <Ionicons name="checkmark" size={10} color={C.card} /> : null}
+                  </View>
+                </PopIn>
+              );
+            })}
+            <Animated.View style={[{ position: 'absolute', top: 0, left: 0 }, lacey]}>
+              <Lacey mood={walking ? 'walk' : 'wink'} speed={0.55} size={LS} active={focused} shadow={false} />
+            </Animated.View>
+          </>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', marginTop: 6 }}>
+        {weeks.map((wk, i) => (
+          <T key={wk.w} style={{ flex: 1, fontSize: 12, textAlign: 'center', color: i === current ? C.ink : C.grey, fontWeight: i === current ? '800' : '500' }}>{`Wk ${wk.w + 1}`}</T>
+        ))}
+      </View>
+    </View>
   );
 }
 

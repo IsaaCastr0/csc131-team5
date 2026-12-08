@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { ReactNode, useState } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { ReactNode, useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import Reanimated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { dashboard, raceEstimates, records } from '@/core/coach';
 import { fmtMonthYear, fmtShortDate } from '@/core/dates';
 import { fmtDist, fmtDuration, fmtHours, fmtPace } from '@/core/format';
@@ -10,7 +11,11 @@ import { GOAL_INFO } from '@/core/planner';
 import { useNow, useStore } from '@/state/store';
 import { ProgressDots, RouteTrace } from '@/ui/charts';
 import { useAppearance, useColors } from '@/ui/appearance';
-import { Button, Card, Press, Row, T, tap } from '@/ui/kit';
+import { Button, Card, CountUp, FadeUp, Press, Row, T, tap } from '@/ui/kit';
+import { JoyIn, staggerAt } from '@/ui/joy';
+import { Lacey } from '@/ui/lacey';
+import { SPRING } from '@/ui/motion';
+import { PopIn, Segmented } from '@/ui/moves';
 import { GoalSheet, Paywall } from '@/ui/sheets';
 import { useSheet } from '@/ui/sheet';
 import { TabPage } from '@/ui/screen';
@@ -25,12 +30,15 @@ export default function You() {
   const [name, setName] = useState('');
   const [erase, setErase] = useState(false);
   const [sample, setSample] = useState(false);
+  const focused = useIsFocused();
   const p = state.profile;
   if (!p) return null;
   const u = p.units;
   const rec = records(state);
   const races = raceEstimates(state, now);
   const f = dashboard(state, now).fitness;
+  // A best set in the last 7 days gets a small "New" badge that bounces in.
+  const isNew = (at?: number) => at !== undefined && now - at < 7 * 86_400_000;
   const initials =
     p.name
       .trim()
@@ -50,13 +58,14 @@ export default function You() {
           <T style={{ color: C.grey, fontSize: 14, marginTop: 1 }}>{`Running since ${fmtMonthYear(p.joinedAt)}`}</T>
           <T style={{ color: C.ink2, fontSize: 14, marginTop: 2 }}>{`Goal: ${GOAL_INFO[p.goal].title.toLowerCase()}, ${p.runDays.length} ${p.runDays.length === 1 ? 'day' : 'days'} a week`}</T>
         </View>
+        <Lacey mood="wink" size={70} active={focused} style={{ marginRight: -6 }} />
       </View>
       <Hairline />
       <T style={{ color: C.grey, fontSize: 13, fontWeight: '700', paddingHorizontal: 18, paddingTop: 12 }}>All time</T>
       <View style={{ minHeight: 60, paddingHorizontal: 18, paddingBottom: 6, flexDirection: 'row', alignItems: 'center' }}>
-        <Stat value={String(rec.totals.runs)} label="runs" />
-        <Stat value={fmtDist(rec.totals.distanceM, u, 0)} label={u === 'mi' ? 'miles' : 'km'} />
-        <Stat value={fmtHours(rec.totals.movingS)} label="hours" />
+        <Stat value={rec.totals.runs} format={(n) => String(Math.round(n))} label="runs" />
+        <Stat value={rec.totals.distanceM} format={(m) => fmtDist(m, u, 0)} label={u === 'mi' ? 'miles' : 'km'} />
+        <Stat value={rec.totals.movingS} format={fmtHours} label="hours" />
       </View>
     </Card>
   );
@@ -65,7 +74,7 @@ export default function You() {
     <Section title="Estimated 5K">
       <View style={{ padding: 18 }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <T style={{ fontSize: 34, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] }}>{fmtDuration(f.est)}</T>
+          <CountUp value={f.est} format={fmtDuration} duration={700} delay={120} style={{ fontSize: 34, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] }} />
           <T style={{ color: C.ink2, fontSize: 14, marginBottom: 5 }}>{`Goal ${fmtDuration(f.goal)} · ${f.est > f.goal ? `${fmtDuration(f.est - f.goal)} to go` : 'reached'}`}</T>
         </Row>
         <T style={{ color: C.grey, fontSize: 13, marginTop: 2, marginBottom: 14 }}>
@@ -84,10 +93,11 @@ export default function You() {
           <Segmented
             value={mode}
             onChange={setMode}
+            style={{ width: 204 }}
             options={[
-              { value: 'system', label: 'System' },
-              { value: 'light', label: 'Light' },
-              { value: 'dark', label: 'Dark' },
+              { key: 'system', label: 'System' },
+              { key: 'light', label: 'Light' },
+              { key: 'dark', label: 'Dark' },
             ]}
           />
         }
@@ -98,9 +108,10 @@ export default function You() {
           <Segmented
             value={u}
             onChange={(units) => dispatch({ type: 'settingsChanged', patch: { units } })}
+            style={{ width: 150 }}
             options={[
-              { value: 'mi', label: 'Miles' },
-              { value: 'km', label: 'Km' },
+              { key: 'mi', label: 'Miles' },
+              { key: 'km', label: 'Km' },
             ]}
           />
         }
@@ -116,10 +127,18 @@ export default function You() {
 
   const recordsCard = (
     <Section title="Records">
-      <ValueRow label="Fastest mile" value={rec.mile ? fmtDuration(rec.mile.value) : '–'} sub={rec.mile && fmtShortDate(rec.mile.run.startedAt)} onPress={rec.mile && (() => router.push(`/run/${rec.mile!.run.id}`))} />
-      <ValueRow label="Fastest 5K" value={rec.fiveK ? fmtDuration(rec.fiveK.value) : '–'} sub={rec.fiveK && fmtShortDate(rec.fiveK.run.startedAt)} onPress={rec.fiveK && (() => router.push(`/run/${rec.fiveK!.run.id}`))} />
-      <ValueRow label="Longest run" value={rec.longest ? `${fmtDist(rec.longest.value, u, 1)} ${u}` : '–'} sub={rec.longest && fmtShortDate(rec.longest.run.startedAt)} onPress={rec.longest && (() => router.push(`/run/${rec.longest!.run.id}`))} />
-      <ValueRow label="Biggest week" value={`${fmtDist(rec.bestWeekM, u, 1)} ${u}`} last />
+      <PopIn delay={staggerAt(0)} from={0.97}>
+        <ValueRow label="Fastest mile" isNew={isNew(rec.mile?.run.startedAt)} badgeDelay={staggerAt(0) + 260} value={rec.mile ? fmtDuration(rec.mile.value) : '–'} sub={rec.mile && fmtShortDate(rec.mile.run.startedAt)} onPress={rec.mile && (() => router.push(`/run/${rec.mile!.run.id}`))} />
+      </PopIn>
+      <PopIn delay={staggerAt(1)} from={0.97}>
+        <ValueRow label="Fastest 5K" isNew={isNew(rec.fiveK?.run.startedAt)} badgeDelay={staggerAt(1) + 260} value={rec.fiveK ? fmtDuration(rec.fiveK.value) : '–'} sub={rec.fiveK && fmtShortDate(rec.fiveK.run.startedAt)} onPress={rec.fiveK && (() => router.push(`/run/${rec.fiveK!.run.id}`))} />
+      </PopIn>
+      <PopIn delay={staggerAt(2)} from={0.97}>
+        <ValueRow label="Longest run" isNew={isNew(rec.longest?.run.startedAt)} badgeDelay={staggerAt(2) + 260} value={rec.longest ? `${fmtDist(rec.longest.value, u, 1)} ${u}` : '–'} sub={rec.longest && fmtShortDate(rec.longest.run.startedAt)} onPress={rec.longest && (() => router.push(`/run/${rec.longest!.run.id}`))} />
+      </PopIn>
+      <PopIn delay={staggerAt(3)} from={0.97}>
+        <ValueRow label="Biggest week" value={`${fmtDist(rec.bestWeekM, u, 1)} ${u}`} last />
+      </PopIn>
     </Section>
   );
 
@@ -236,13 +255,11 @@ export default function You() {
 
   return (
     <TabPage title="You">
-      {profile}
-      {fitness}
-      {recordsCard}
-      {predictions}
-      {routes}
-      {settings}
-      {data}
+      {[profile, fitness, recordsCard, predictions, routes, settings, data].filter(Boolean).map((x, i) => (
+        <FadeUp key={i} delay={staggerAt(i, 55)}>
+          {x}
+        </FadeUp>
+      ))}
     </TabPage>
   );
 }
@@ -327,11 +344,20 @@ function ToggleRow({ label, sub, on, onChange, last }: { label: string; sub: str
   return <SettingRow label={label} sub={sub} control={<Switch on={on} />} onPress={() => onChange(!on)} last={last} accessibilityRole="switch" accessibilityState={{ checked: on }} />;
 }
 
-function ValueRow({ label, value, sub, onPress, last }: { label: string; value: string; sub?: string | false; onPress?: false | (() => void); last?: boolean }) {
+function ValueRow({ label, value, sub, onPress, last, isNew, badgeDelay = 0 }: { label: string; value: string; sub?: string | false; onPress?: false | (() => void); last?: boolean; isNew?: boolean; badgeDelay?: number }) {
   const C = useColors();
   return (
     <RowShell onPress={onPress || undefined} last={last} minHeight={64}>
-      <T style={{ flex: 1, fontSize: 16, fontWeight: '600' }}>{label}</T>
+      <Row style={{ flex: 1, gap: 8 }}>
+        <T style={{ fontSize: 16, fontWeight: '600' }}>{label}</T>
+        {isNew ? (
+          <JoyIn delay={badgeDelay}>
+            <View style={{ backgroundColor: C.ink, borderRadius: 999, paddingHorizontal: 8, height: 22, justifyContent: 'center' }}>
+              <T style={{ color: C.onInk, fontSize: 12, fontWeight: '800' }}>New</T>
+            </View>
+          </JoyIn>
+        ) : null}
+      </Row>
       <View style={{ alignItems: 'flex-end' }}>
         <T style={{ fontWeight: '800', fontSize: 16, fontVariant: ['tabular-nums'] }}>{value}</T>
         {sub ? <T style={{ color: C.grey, fontSize: 12, marginTop: 1 }}>{sub}</T> : null}
@@ -341,62 +367,47 @@ function ValueRow({ label, value, sub, onPress, last }: { label: string; value: 
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, format, label }: { value: number; format: (n: number) => string; label: string }) {
   const C = useColors();
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <T style={{ fontSize: 21, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] }}>{value}</T>
+      <CountUp value={value} format={format} duration={800} delay={180} style={{ fontSize: 21, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] }} />
       <T style={{ color: C.grey, fontSize: 12, marginTop: 2 }}>{label}</T>
     </View>
   );
 }
 
-function Segmented<V extends string>({ value, options, onChange }: { value: V; options: readonly { value: V; label: string }[]; onChange: (v: V) => void }) {
-  const C = useColors();
-  return (
-    <View style={{ flexDirection: 'row', flexShrink: 0, backgroundColor: C.fill, borderRadius: 999, padding: 3 }}>
-      {options.map((o) => {
-        const selected = value === o.value;
-        return (
-          <Press
-            key={o.value}
-            onPress={() => onChange(o.value)}
-            haptic={false}
-            style={{
-              flexShrink: 0,
-              height: 32,
-              paddingHorizontal: 10,
-              borderRadius: 999,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: selected ? (C.scheme === 'dark' ? C.line2 : C.card) : 'transparent',
-              borderWidth: selected ? StyleSheet.hairlineWidth : 0,
-              borderColor: C.line2,
-            }}>
-            <T style={{ fontWeight: selected ? '700' : '600', fontSize: 13, color: selected ? C.ink : C.grey }} numberOfLines={1}>
-              {o.label}
-            </T>
-          </Press>
-        );
-      })}
-    </View>
-  );
-}
-
+/** The knob springs across and the track fills with ink, like iOS. */
 function Switch({ on }: { on: boolean }) {
   const C = useColors();
+  const reduced = useReducedMotion();
+  const k = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    k.value = reduced ? (on ? 1 : 0) : withSpring(on ? 1 : 0, SPRING.slide);
+  }, [on, reduced, k]);
+  const off = C.fill2;
+  const onC = C.good;
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(k.value, [0, 1], [off, onC]) }));
+  const kOff = C.scheme === 'dark' ? C.ink : C.card;
+  const kOn = C.scheme === 'dark' ? C.onInk : C.card;
+  const knob = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(k.value, [0, 1], [kOff, kOn]),
+    transform: [{ translateX: k.value * 20 }, { scaleX: 1 + 0.12 * Math.sin(Math.PI * Math.min(1, Math.max(0, k.value))) }],
+  }));
   return (
-    <View style={{ width: 50, height: 30, borderRadius: 15, backgroundColor: on ? C.good : C.fill2, padding: 2, justifyContent: 'center', alignItems: on ? 'flex-end' : 'flex-start' }}>
-      <View
-        style={{
-          width: 26,
-          height: 26,
-          borderRadius: 13,
-          backgroundColor: on ? C.onInk : C.scheme === 'dark' ? C.ink : C.card,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: C.line2,
-        }}
+    <Reanimated.View style={[{ width: 50, height: 30, borderRadius: 15, padding: 2, justifyContent: 'center' }, track]}>
+      <Reanimated.View
+        style={[
+          {
+            width: 26,
+            height: 26,
+            borderRadius: 13,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: C.line2,
+          },
+          knob,
+        ]}
       />
-    </View>
+    </Reanimated.View>
   );
 }

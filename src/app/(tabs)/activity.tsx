@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { buckets, canGoBack, emptyLine, firstRunDay, fmtRunDay, fmtTotalTime, periodLabel, periodRange, runsIn, Span, totals } from '@/core/activity';
 import { dayKey } from '@/core/dates';
@@ -10,15 +10,18 @@ import { useNow, useStore } from '@/state/store';
 import { ActivityBars } from '@/ui/activitychart';
 import { makeStyles, useColors } from '@/ui/appearance';
 import { RouteTrace } from '@/ui/charts';
-import { Button, Card, Press, Row, T, tap } from '@/ui/kit';
+import { Button, Card, CountUp, FadeUp, Press, Row, T } from '@/ui/kit';
+import { Swap, staggerAt } from '@/ui/joy';
+import { Lacey } from '@/ui/lacey';
+import { PopIn, Segmented } from '@/ui/moves';
 import { TabPage } from '@/ui/screen';
 import { num } from '@/ui/theme';
 
-const SPANS: { k: Span; label: string; a11y: string }[] = [
-  { k: 'W', label: 'W', a11y: 'Week' },
-  { k: 'M', label: 'M', a11y: 'Month' },
-  { k: 'Y', label: 'Y', a11y: 'Year' },
-  { k: 'All', label: 'All', a11y: 'All time' },
+const SPANS: { key: Span; label: string }[] = [
+  { key: 'W', label: 'W' },
+  { key: 'M', label: 'M' },
+  { key: 'Y', label: 'Y' },
+  { key: 'All', label: 'All' },
 ];
 const LIST_CAP = 30;
 
@@ -30,6 +33,9 @@ export default function Activity() {
   const styles = useStyles();
   const [span, setSpan] = useState<Span>('W');
   const [offset, setOffset] = useState(0);
+  // Which way the last step went, so the period line slides in from that side.
+  const dir = useRef(0);
+  const focused = useIsFocused();
   const u: Units = state.profile?.units ?? 'mi';
   const today = dayKey(now);
   const first = useMemo(() => firstRunDay(state.runs), [state.runs]);
@@ -46,34 +52,33 @@ export default function Activity() {
 
   const pick = (k: Span) => {
     if (k === span) return;
-    tap();
+    dir.current = 0;
     setSpan(k);
     setOffset(0);
   };
+  const step = (by: number) => {
+    dir.current = by;
+    setOffset(offset + by);
+  };
+  const periodKey = `${span}:${offset}`;
+  const digits = miles >= 1000 ? 0 : 1;
 
   return (
     <TabPage title="Activity">
-      <View style={styles.seg} accessibilityRole="tablist">
-        {SPANS.map((s) => {
-          const on = s.k === span;
-          return (
-            <Press key={s.k} onPress={() => pick(s.k)} haptic={false} scale={0.97} style={[styles.segBtn, on && styles.segOn]} accessibilityLabel={s.a11y}>
-              <T style={[styles.segText, on && { color: C.onInk }]}>{s.label}</T>
-            </Press>
-          );
-        })}
-      </View>
+      <Segmented options={SPANS} value={span} onChange={pick} />
 
       <Row style={styles.periodRow}>
-        <T style={styles.period} numberOfLines={1}>
-          {periodLabel(range, today)}
-        </T>
+        <Swap k={periodKey} dir={dir.current} style={{ flex: 1 }}>
+          <T style={styles.period} numberOfLines={1}>
+            {periodLabel(range, today)}
+          </T>
+        </Swap>
         {span !== 'All' && (
           <Row style={{ gap: 8 }}>
-            <Press onPress={() => back && setOffset(offset - 1)} disabled={!back} style={[styles.navBtn, !back && { opacity: 0.35 }]} accessibilityLabel="Previous period">
+            <Press onPress={() => back && step(-1)} disabled={!back} scale={0.88} style={[styles.navBtn, !back && { opacity: 0.35 }]} accessibilityLabel="Previous period">
               <Ionicons name="chevron-back" size={18} color={C.ink} />
             </Press>
-            <Press onPress={() => fwd && setOffset(offset + 1)} disabled={!fwd} style={[styles.navBtn, !fwd && { opacity: 0.35 }]} accessibilityLabel="Next period">
+            <Press onPress={() => fwd && step(1)} disabled={!fwd} scale={0.88} style={[styles.navBtn, !fwd && { opacity: 0.35 }]} accessibilityLabel="Next period">
               <Ionicons name="chevron-forward" size={18} color={C.ink} />
             </Press>
           </Row>
@@ -81,34 +86,57 @@ export default function Activity() {
       </Row>
 
       <Card style={styles.summary}>
-        <T style={styles.big} accessibilityLabel={`${fmtDist(t.distanceM, u, 1)} ${u === 'mi' ? 'miles' : 'kilometers'}`}>
-          {fmtDist(t.distanceM, u, miles >= 1000 ? 0 : 1)}
-        </T>
+        <CountUp
+          value={t.distanceM}
+          format={(m) => fmtDist(m, u, digits)}
+          duration={620}
+          style={styles.big}
+        />
         <T style={styles.bigLabel}>{u === 'mi' ? 'Miles' : 'Kilometers'}</T>
         <Row style={styles.stats}>
-          <Stat value={String(t.runs)} label={t.runs === 1 ? 'Run' : 'Runs'} />
-          <Stat value={fmtPace(t.pace, u)} unit={`/${u}`} label="Avg. pace" />
-          <Stat value={fmtTotalTime(t.movingS)} label="Time" />
+          <View style={{ flex: 1 }}>
+            <CountUp value={t.runs} format={(n) => String(Math.round(n))} duration={520} style={styles.statValue} />
+            <T style={styles.statLabel}>{t.runs === 1 ? 'Run' : 'Runs'}</T>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Swap k={`${periodKey}:${t.pace ?? 0}`}>
+              <Row style={{ alignItems: 'baseline', gap: 3 }}>
+                <T style={styles.statValue}>{fmtPace(t.pace, u)}</T>
+                <T style={styles.statUnit}>{`/${u}`}</T>
+              </Row>
+            </Swap>
+            <T style={styles.statLabel}>Avg. pace</T>
+          </View>
+          <View style={{ flex: 1 }}>
+            <CountUp value={t.movingS} format={fmtTotalTime} duration={620} style={styles.statValue} />
+            <T style={styles.statLabel}>Time</T>
+          </View>
         </Row>
-        <ActivityBars values={b.values.map((m) => m / per)} labels={b.labels} current={b.current} unit={u} style={{ marginTop: 22 }} />
+        <ActivityBars values={b.values.map((m) => m / per)} labels={b.labels} current={b.current} unit={u} regrow={span} style={{ marginTop: 22 }} />
       </Card>
 
       {inPeriod.length === 0 ? (
-        <Card style={styles.empty}>
-          <Ionicons name="footsteps-outline" size={22} color={C.grey} />
-          <T style={styles.emptyText}>{emptyLine(range)}</T>
-          {offset === 0 && <Button label="Start a run" icon="play" onPress={() => router.push('/start')} style={{ alignSelf: 'stretch', marginTop: 14 }} />}
-        </Card>
+        <PopIn key={`empty:${periodKey}`}>
+          <Card style={styles.empty}>
+            <Lacey mood="wink" size={88} active={focused} />
+            <T style={styles.emptyText}>{emptyLine(range)}</T>
+            {offset === 0 && <Button label="Start a run" icon="play" onPress={() => router.push('/start')} style={{ alignSelf: 'stretch', marginTop: 14 }} />}
+          </Card>
+        </PopIn>
       ) : (
-        <>
-          <T style={styles.h2} accessibilityRole="header">
-            {span === 'All' || offset === 0 ? 'Recent activity' : `Runs that ${span === 'W' ? 'week' : span === 'M' ? 'month' : 'year'}`}
-          </T>
-          {shown.map((r) => (
-            <RunCard key={r.id} run={r} u={u} today={today} />
+        <View key={`list:${periodKey}`} style={{ gap: 12 }}>
+          <FadeUp>
+            <T style={styles.h2} accessibilityRole="header">
+              {span === 'All' || offset === 0 ? 'Recent activity' : `Runs that ${span === 'W' ? 'week' : span === 'M' ? 'month' : 'year'}`}
+            </T>
+          </FadeUp>
+          {shown.map((r, i) => (
+            <FadeUp key={r.id} delay={staggerAt(i + 1)}>
+              <RunCard run={r} u={u} today={today} />
+            </FadeUp>
           ))}
           {inPeriod.length > LIST_CAP && <T style={styles.capNote}>{`Showing the ${LIST_CAP} most recent of ${inPeriod.length} runs.`}</T>}
-        </>
+        </View>
       )}
     </TabPage>
   );
@@ -155,12 +183,8 @@ function RunCard({ run, u, today }: { run: Run; u: Units; today: string }) {
 }
 
 const useStyles = makeStyles((C) => ({
-  seg: { flexDirection: 'row', backgroundColor: C.fill, borderRadius: 999, padding: 4, gap: 2 },
-  segBtn: { flex: 1, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: C.ink },
-  segText: { color: C.grey, fontSize: 15, fontWeight: '600' },
   periodRow: { justifyContent: 'space-between', gap: 10, marginTop: 6, paddingHorizontal: 4, minHeight: 36 },
-  period: { flex: 1, color: C.ink, fontSize: 17, fontWeight: '600', ...(num as object) },
+  period: { color: C.ink, fontSize: 17, fontWeight: '600', ...(num as object) },
   navBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' },
   summary: { padding: 20, borderRadius: 28 },
   big: { ...(num as object), color: C.ink, fontSize: 64, lineHeight: 70, fontWeight: '800', letterSpacing: -2.4 },
@@ -169,7 +193,7 @@ const useStyles = makeStyles((C) => ({
   statValue: { ...(num as object), color: C.ink, fontSize: 22, fontWeight: '700', letterSpacing: -0.5 },
   statUnit: { color: C.grey, fontSize: 13, fontWeight: '600' },
   statLabel: { color: C.grey, fontSize: 13, marginTop: 1 },
-  empty: { padding: 22, alignItems: 'center', gap: 6, borderRadius: 24 },
+  empty: { padding: 22, paddingTop: 16, alignItems: 'center', gap: 8, borderRadius: 24 },
   emptyText: { color: C.ink2, fontSize: 16, fontWeight: '600' },
   h2: { color: C.ink, fontSize: 22, fontWeight: '800', letterSpacing: -0.6, marginTop: 14, paddingHorizontal: 4 },
   capNote: { color: C.grey, fontSize: 13, textAlign: 'center', marginTop: 4 },
