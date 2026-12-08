@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { COOLDOWN, WARMUP } from '@/core/library';
 import { useStore } from '@/state/store';
@@ -36,6 +36,10 @@ export default function Warmup() {
     tap('medium');
     setI(i + 1);
     setLeft(drills[i + 1].seconds);
+  };
+  // Opens a YouTube search for the current drill's form.
+  const watchVideo = () => {
+    Linking.openURL(`https://www.youtube.com/results?search_query=${encodeURIComponent(`${drill.name} exercise proper form`)}`);
   };
 
   useEffect(() => {
@@ -96,6 +100,7 @@ export default function Warmup() {
           <T style={styles.count}>{`${i + 1} of ${drills.length}`}</T>
           <T style={styles.drillName}>{drill.name}</T>
           <T style={styles.cue}>{drill.cue}</T>
+          <Button kind="secondary" label="Watch exercise video" icon="play" onPress={watchVideo} style={styles.video} />
           {drills[i + 1] && <T style={styles.next}>{`Next: ${drills[i + 1].name}`}</T>}
         </View>
 
@@ -122,6 +127,7 @@ const useStyles = makeStyles((C) => ({
   count: { color: C.grey, marginTop: 26, fontSize: 13, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
   drillName: { color: C.ink, fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -1.4, marginTop: 5, textAlign: 'center' },
   cue: { color: C.ink2, fontSize: 17, lineHeight: 24, marginTop: 8, textAlign: 'center', maxWidth: 320 },
+  video: { marginTop: 16 },
   next: { color: C.grey, marginTop: 18, fontSize: 15 },
   action: { flex: 1, height: 62, borderRadius: 31 },
 }));
